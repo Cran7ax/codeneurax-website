@@ -63,21 +63,6 @@ export const INITIAL_SQUADS: Squad[] = [
       'Shipping privacy-preserving credential verification for university hackathon badges on EVM rollups.',
   },
   {
-    id: 'sq-stackforge',
-    name: 'StackForge',
-    hackathon: 'NeuraKnockout 2026 Prep Circle',
-    leader: 'Honey Takhtani',
-    college: 'GEC Rajkot',
-    mode: 'Offline',
-    currentSize: 1,
-    maxSize: 2,
-    skills: ['React', 'TypeScript', 'Backend'],
-    lookingFor: 'Full-Stack Builder',
-    inviteCode: 'CNX-NK26',
-    description:
-      'Peer practice squad running timed 7-hour UI & API architecture drills ahead of NeuraKnockout 2026 at Rajkot.',
-  },
-  {
     id: 'sq-promptops',
     name: 'PromptOps Guild',
     hackathon: 'AI Sparks Follow-Up Buildathon',

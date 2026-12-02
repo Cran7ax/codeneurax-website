@@ -14,7 +14,7 @@ export const CAREER_ROLES: CareerRole[] = [
       'Represent CodeNeuraX inside your engineering campus: organize peer coding meetups, coordinate hackathon squads via BuddyKid, and bridge students to national industry sessions.',
     responsibilities: [
       'Launch and moderate a campus study circle covering DSA, AI workflows, and hackathon prep.',
-      'Coordinate local participation in flagship CodeNeuraX events like AlgoRush and NeuraKnockout.',
+      'Coordinate local participation in flagship CodeNeuraX summits, workshops, and coding challenges.',
       'Curate campus-level tech updates and connect student builders to CodeNeuraX speaker clinics.',
       'Collaborate monthly with the Core Team in Rajkot and peer ambassadors across partner colleges.',
     ],
@@ -66,7 +66,7 @@ export const CAREER_ROLES: CareerRole[] = [
     deadline: 'Rolling Track',
     status: 'Rolling',
     summary:
-      'Shape visual systems for flagship summits (AI Sparks, NeuraKnockout), speaker reveals, and product UI specs.',
+      'Shape visual systems for flagship summits like AI Sparks, speaker reveals, and product UI specs.',
     responsibilities: [
       'Design crisp editorial event banners, speaker identity cards, and UI component layouts in Figma.',
       'Maintain strict typographic hierarchy and dark-mode visual standards across CNX channels.',

@@ -138,6 +138,37 @@ const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
 };
 
+const DEPRECATED_EVENT_RE = /neuraknockout|algorush/i;
+
+function sanitizeStringIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((id): id is string => typeof id === 'string' && !DEPRECATED_EVENT_RE.test(id));
+}
+
+function sanitizeSquads(value: unknown): Squad[] {
+  if (!Array.isArray(value)) return INITIAL_SQUADS;
+  return value.filter(
+    (s): s is Squad =>
+      Boolean(s) &&
+      typeof s === 'object' &&
+      s.id !== 'sq-stackforge' &&
+      s.inviteCode !== 'CNX-NK26' &&
+      !DEPRECATED_EVENT_RE.test(String(s.hackathon ?? '')) &&
+      !DEPRECATED_EVENT_RE.test(String(s.description ?? '')),
+  );
+}
+
+function sanitizeRequests(value: unknown, fallback: JoinRequest[]): JoinRequest[] {
+  if (!Array.isArray(value)) return fallback;
+  return value.filter(
+    (r): r is JoinRequest =>
+      Boolean(r) &&
+      typeof r === 'object' &&
+      r.squadId !== 'sq-stackforge' &&
+      !DEPRECATED_EVENT_RE.test(String(r.hackathon ?? '')),
+  );
+}
+
 const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pushToast, dismissToast } = useToasts();
 
@@ -145,19 +176,19 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
     readStorage('cnx_user_v1', DEFAULT_USER),
   );
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() =>
-    readStorage('cnx_bookmarks_v1', ['opp-neuraknockout-2026']),
+    sanitizeStringIds(readStorage('cnx_bookmarks_v1', [])),
   );
   const [squads, setSquads] = useState<Squad[]>(() =>
-    readStorage('cnx_buddykid_squads_v1', INITIAL_SQUADS),
+    sanitizeSquads(readStorage('cnx_buddykid_squads_v1', INITIAL_SQUADS)),
   );
   const [incomingRequests, setIncomingRequests] = useState<JoinRequest[]>(() =>
-    readStorage('cnx_buddykid_incoming_v1', INITIAL_INCOMING_REQUESTS),
+    sanitizeRequests(readStorage('cnx_buddykid_incoming_v1', INITIAL_INCOMING_REQUESTS), INITIAL_INCOMING_REQUESTS),
   );
   const [outgoingRequests, setOutgoingRequests] = useState<JoinRequest[]>(() =>
-    readStorage('cnx_buddykid_outgoing_v1', []),
+    sanitizeRequests(readStorage('cnx_buddykid_outgoing_v1', []), []),
   );
   const [registeredEvents, setRegisteredEvents] = useState<string[]>(() =>
-    readStorage('cnx_registered_events_v1', []),
+    sanitizeStringIds(readStorage('cnx_registered_events_v1', [])),
   );
   const [appliedRoles, setAppliedRoles] = useState<string[]>(() =>
     readStorage('cnx_applied_roles_v1', []),

@@ -386,7 +386,7 @@ export const BuddyKidPage: React.FC = () => {
 
                   <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
                     <span>Sample codes:</span>
-                    {['CNX-ROACH', 'CNX-AI26', 'CNX-NK26'].map((sample) => (
+                    {['CNX-ROACH', 'CNX-AI26', 'CNX-ETH26'].map((sample) => (
                       <button
                         key={sample}
                         type="button"

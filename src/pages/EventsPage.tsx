@@ -70,13 +70,6 @@ export const EventsPage: React.FC = () => {
                   Explore AI Sparks ’26
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => setSelectedEvent(UPCOMING_EVENTS[0])}
-                  className="cnx-clay-btn-white inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold"
-                >
-                  Register NeuraKnockout ’26
-                </button>
               </div>
             </div>
 
@@ -118,19 +111,11 @@ export const EventsPage: React.FC = () => {
             />
           </div>
 
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
-            {filteredEvents.map((evt, idx) => {
-              const anchorId =
-                evt.id === 'evt-neuraknockout-2026'
-                  ? 'neuraknockout'
-                  : evt.id === 'evt-algorush-2026'
-                    ? 'algorush'
-                    : undefined;
-
-              return (
+          {filteredEvents.length > 0 ? (
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
+              {filteredEvents.map((evt, idx) => (
                 <RevealBlock key={evt.id} delay={Math.min(idx * 0.03, 0.18)}>
                   <article
-                    id={anchorId}
                     className="scroll-mt-24 h-full rounded-[26px] cnx-clay-light p-7 flex flex-col justify-between gap-6 group"
                   >
                     <div>
@@ -179,9 +164,25 @@ export const EventsPage: React.FC = () => {
                     </div>
                   </article>
                 </RevealBlock>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-8 p-12 rounded-[26px] cnx-clay-light-static text-center space-y-3">
+              <p className="text-lg font-bold text-[#0E0E10]">
+                No upcoming events scheduled right now
+              </p>
+              <p className="text-sm text-neutral-600 max-w-md mx-auto">
+                Browse past summits, speaker clinics, and completed engineering sessions.
+              </p>
+              <button
+                type="button"
+                onClick={() => setFilter('All')}
+                className="cnx-clay-btn-dark px-5 py-2.5 rounded-xl text-xs font-semibold"
+              >
+                View All Events
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

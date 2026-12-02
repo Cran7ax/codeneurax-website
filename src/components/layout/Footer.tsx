@@ -87,16 +87,6 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/events#neuraknockout" className="hover:text-white transition-colors">
-                  NeuraKnockout ’26
-                </Link>
-              </li>
-              <li>
-                <Link to="/events#algorush" className="hover:text-white transition-colors">
-                  AlgoRush 2026
-                </Link>
-              </li>
-              <li>
                 <Link to="/events" className="hover:text-white transition-colors">
                   All CNX Events
                 </Link>

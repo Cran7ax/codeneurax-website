@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Yashraj Jadeja">
+  <defs>
+    <linearGradient id="yj-obsidian" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#181A24" />
+      <stop offset="100%" stop-color="#101117" />
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#yj-obsidian)" />
+  <text
+    x="50%"
+    y="52%"
+    dominant-baseline="middle"
+    text-anchor="middle"
+    fill="#E5E9F5"
+    font-family="Manrope, system-ui, -apple-system, sans-serif"
+    font-size="52"
+    font-weight="700"
+    letter-spacing="-1.5"
+  >
+    YJ
+  </text>
+</svg>

@@ -28,7 +28,7 @@ const WHATSAPP_GROUPS = [
   {
     id: 'wa-challenges',
     name: 'DSA & Weekly Coding',
-    description: 'Daily threads, AlgoRush updates, and reviews.',
+    description: 'Daily threads, problem breakdowns, and reviews.',
     members: '1,900+',
     featured: false,
     href: 'https://chat.whatsapp.com/FLV7r3tU8bO4tHhS2eD42x',

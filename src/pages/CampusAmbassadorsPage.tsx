@@ -23,7 +23,7 @@ const PROCESS_STEPS = [
   {
     step: '04',
     title: 'Launch Campus Chapter',
-    desc: 'Host peer study jams, mobilize AlgoRush & NeuraKnockout teams, and mentor junior cohorts.',
+    desc: 'Host peer study jams, mobilize hackathon teams, and mentor junior cohorts.',
   },
 ];
 

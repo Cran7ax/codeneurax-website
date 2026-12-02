@@ -1,48 +1,6 @@
 import type { CnxEvent } from '../types';
 
-export const UPCOMING_EVENTS: CnxEvent[] = [
-  {
-    id: 'evt-neuraknockout-2026',
-    title: 'NeuraKnockout 2026',
-    subtitle: '7-Hour Offline Individual Web Development Challenge',
-    status: 'Upcoming',
-    date: 'Dec 19, 2026',
-    time: '09:00 AM – 04:00 PM IST',
-    mode: 'Offline',
-    venueOrPlatform: 'Marwadi University · Dept. of AI, ML & DS',
-    attendeesOrTarget: 'Individual Sprint · Limited Seats',
-    category: 'Flagship Hackathon',
-    prizePool: '₹4,700 (₹2,100 Winner · ₹1,500 1st Runner-Up · ₹1,100 2nd Runner-Up)',
-    deadline: 'Dec 19, 2026',
-    highlights: [
-      '7 consecutive hours of focused solo web engineering on campus',
-      'Judged on architectural clarity, accessibility, responsiveness, and shipped execution',
-      'Hosted in collaboration with the Department of AI, ML & Data Science, Marwadi University',
-      'Verified certificates and top-3 cash awards totaling ₹4,700',
-    ],
-    image: '/images/ai-sparks-stage.jpg',
-    internalRoute: '/events',
-  },
-  {
-    id: 'evt-algorush-2026',
-    title: 'AlgoRush 2026',
-    subtitle: 'National Online DSA Coding Contest (4 Problems)',
-    status: 'Upcoming',
-    date: 'Aug – Dec 2026 Season',
-    time: '90-Minute Timed Window',
-    mode: 'Online',
-    venueOrPlatform: 'Unstop Arena',
-    attendeesOrTarget: 'Pan-India Undergraduate Builders',
-    category: 'Competitive Programming',
-    deadline: 'Dec 18, 2026',
-    highlights: [
-      '4 graded algorithmic challenges spanning sliding windows, graphs, and DP',
-      'Real-time leaderboard with time-penalty scoring',
-      'Post-contest editorial walkthrough published in CodeNeuraX Library',
-    ],
-    externalUrl: 'https://unstop.com',
-  },
-];
+export const UPCOMING_EVENTS: CnxEvent[] = [];
 
 export const COMPLETED_EVENTS: CnxEvent[] = [
   {
@@ -84,21 +42,6 @@ export const COMPLETED_EVENTS: CnxEvent[] = [
     ],
     internalRoute: '/aispark',
     image: '/images/ai-sparks-audience.jpg',
-  },
-  {
-    id: 'arch-algorush-2026',
-    title: 'AlgoRush 2026 — August Qualifier',
-    subtitle: 'Online DSA Coding Contest (4 Problems)',
-    status: 'Completed',
-    date: 'Aug 2026',
-    mode: 'Online',
-    venueOrPlatform: 'Unstop',
-    attendeesOrTarget: 'Multi-College Cohort',
-    category: 'Competitive Coding',
-    highlights: [
-      '4 algorithmic problems testing greedy logic, trees, and dynamic programming',
-      'Cross-campus leaderboard across 20+ Indian engineering colleges',
-    ],
   },
   {
     id: 'arch-google-interview',

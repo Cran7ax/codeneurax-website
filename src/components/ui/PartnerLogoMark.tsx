@@ -20,8 +20,8 @@ export const PartnerLogoMark: React.FC<PartnerLogoMarkProps> = React.memo(({
     return (
       <span
         title={partner.name}
-        className={`inline-flex items-center text-[14px] font-bold tracking-[-0.02em] transition-opacity duration-200 hover:opacity-100 shrink-0 ${
-          surface === 'light' ? 'text-[#0E0E10]/80' : 'text-white/85'
+        className={`cnx-partner-mark inline-flex items-center text-[14px] font-bold tracking-[-0.02em] opacity-85 transition-opacity duration-[240ms] shrink-0 ${
+          surface === 'light' ? 'text-[#0E0E10]/80' : 'text-white'
         }`}
       >
         {partner.name}
@@ -33,14 +33,15 @@ export const PartnerLogoMark: React.FC<PartnerLogoMarkProps> = React.memo(({
     return (
       <div
         title={partner.name}
-        className="inline-flex items-center opacity-90 hover:opacity-100 transition-opacity duration-200 shrink-0"
+        className="cnx-partner-mark inline-flex items-center opacity-85 transition-opacity duration-[240ms] shrink-0"
       >
         <img
           src={partner.logo}
           alt={partner.name}
           loading="lazy"
           decoding="async"
-          className={`h-6 w-auto max-w-[116px] object-contain ${
+          draggable={false}
+          className={`h-6 w-auto max-w-[116px] object-contain pointer-events-none ${
             surface === 'light' ? 'invert brightness-0' : ''
           }`}
         />
@@ -52,14 +53,15 @@ export const PartnerLogoMark: React.FC<PartnerLogoMarkProps> = React.memo(({
     return (
       <div
         title={partner.name}
-        className="inline-flex items-center opacity-95 hover:opacity-100 transition-opacity duration-200 shrink-0"
+        className="cnx-partner-mark inline-flex items-center opacity-90 transition-opacity duration-[240ms] shrink-0"
       >
         <img
           src={partner.logo}
           alt={partner.name}
           loading="lazy"
           decoding="async"
-          className="h-8 w-auto max-w-[40px] object-contain"
+          draggable={false}
+          className="h-8 w-auto max-w-[40px] object-contain pointer-events-none"
         />
       </div>
     );
@@ -69,14 +71,15 @@ export const PartnerLogoMark: React.FC<PartnerLogoMarkProps> = React.memo(({
     return (
       <div
         title={partner.name}
-        className="inline-flex items-center opacity-95 hover:opacity-100 transition-opacity duration-200 shrink-0"
+        className="cnx-partner-mark inline-flex items-center opacity-90 transition-opacity duration-[240ms] shrink-0"
       >
         <img
           src={partner.logo}
           alt={partner.name}
           loading="lazy"
           decoding="async"
-          className="h-7 w-7 object-contain"
+          draggable={false}
+          className="h-7 w-7 object-contain pointer-events-none"
         />
       </div>
     );
@@ -86,14 +89,15 @@ export const PartnerLogoMark: React.FC<PartnerLogoMarkProps> = React.memo(({
     return (
       <div
         title={partner.name}
-        className="inline-flex items-center opacity-95 hover:opacity-100 transition-opacity duration-200 shrink-0"
+        className="cnx-partner-mark inline-flex items-center opacity-90 transition-opacity duration-[240ms] shrink-0"
       >
         <img
           src={partner.logo}
           alt={partner.name}
           loading="lazy"
           decoding="async"
-          className="h-6 w-auto max-w-[82px] object-contain"
+          draggable={false}
+          className="h-6 w-auto max-w-[82px] object-contain pointer-events-none"
         />
       </div>
     );
@@ -102,14 +106,15 @@ export const PartnerLogoMark: React.FC<PartnerLogoMarkProps> = React.memo(({
   return (
     <div
       title={partner.name}
-      className="inline-flex items-center opacity-90 hover:opacity-100 transition-opacity duration-200 shrink-0"
+      className="cnx-partner-mark inline-flex items-center opacity-85 transition-opacity duration-[240ms] shrink-0"
     >
       <img
         src={partner.logo}
         alt={partner.name}
         loading="lazy"
         decoding="async"
-        className="h-6 w-auto max-w-[88px] object-contain"
+        draggable={false}
+        className="h-6 w-auto max-w-[88px] object-contain pointer-events-none"
       />
     </div>
   );

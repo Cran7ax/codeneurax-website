@@ -272,42 +272,6 @@ export const LIBRARY_RESOURCES: LibraryResource[] = [
       'Deterministic guardrails belong in typed application code, not inside hopeful natural-language prompt adjectives.',
   },
   {
-    id: 'lib-ps-algorush',
-    title: 'AlgoRush 2026 — Official 4-Problem Set & Editorials',
-    category: 'Problem Statements',
-    countLabel: '4 Problems + Test Cases',
-    format: 'Competitive Sheet',
-    updatedAt: 'Aug 2026',
-    tags: ['DSA', 'Unstop', 'Editorials'],
-    summary:
-      'Complete problem statements, constraints, sample I/O, and optimal complexity proofs from CodeNeuraX AlgoRush 2026.',
-    sampleTopics: [
-      'P1: Windowed Telemetry Stabilization (O(N) Sliding Window)',
-      'P2: Campus Bus Graph Routing (Dijkstra on Time Windows)',
-      'P3: Bitmask Squad Allocation (DP over Subsets)',
-    ],
-    previewSnippet:
-      'Problem B Constraint Check: N <= 2e5, Edges <= 4e5 -> Avoid O(N^2) adjacency matrix; use min-heap priority queue.',
-  },
-  {
-    id: 'lib-ps-neuraknockout',
-    title: 'NeuraKnockout — 7-Hour Web Engineering Briefs',
-    category: 'Problem Statements',
-    countLabel: '6 Timed Challenges',
-    format: 'Full-Stack Spec Prompts',
-    updatedAt: 'Nov 2026',
-    tags: ['Frontend', 'APIs', 'Accessibility', 'Speed'],
-    summary:
-      'Practice prompt specs structured around 7-hour solo web build constraints: state persistence, crisp UI, and live deploy.',
-    sampleTopics: [
-      'Build a Zero-Latency Exam Timer & Telemetry Matrix',
-      'Build an Offline-First Campus Lost & Found Index',
-      'Build a Real-Time Hackathon Judge Rubric Scorer',
-    ],
-    previewSnippet:
-      'Evaluation Rubric: 35% Functional Completeness · 25% Visual Hierarchy · 20% Code Modularity · 20% Edge-State Handling.',
-  },
-  {
     id: 'lib-ps-sih',
     title: 'SIH & National Hackathon Winning Blueprints',
     category: 'Problem Statements',

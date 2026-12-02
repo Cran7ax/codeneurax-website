@@ -21,11 +21,7 @@ const COMMUNITY_CHAPTERS = [
   { title: 'Work With Us', to: '/work-with-us' },
 ];
 
-const EVENTS_FLAGSHIPS = [
-  { title: 'AI Sparks ’26', to: '/aispark' },
-  { title: 'NeuraKnockout ’26', to: '/events#neuraknockout' },
-  { title: 'AlgoRush ’26', to: '/events#algorush' },
-];
+const EVENTS_FLAGSHIPS = [{ title: 'AI Sparks ’26', to: '/aispark' }];
 
 const EVENTS_ARCHIVE = [{ title: 'All CNX Events', to: '/events' }];
 

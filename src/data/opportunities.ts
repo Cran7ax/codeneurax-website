@@ -2,47 +2,6 @@ import type { OpportunityItem } from '../types';
 
 export const OPPORTUNITIES: OpportunityItem[] = [
   {
-    id: 'opp-neuraknockout-2026',
-    title: 'NeuraKnockout 2026 — 7-Hour Web Dev Challenge',
-    organization: 'CodeNeuraX × Dept. of AI, ML & DS, Marwadi University',
-    category: 'Hackathons',
-    deadline: 'Dec 19, 2026',
-    locationOrMode: 'Offline · Marwadi University, Rajkot',
-    stipendOrPrize: '₹4,700 Prize Pool',
-    summary:
-      'Individual 7-hour rapid web engineering sprint testing architecture, clean UI execution, and functional deployment under real constraints.',
-    details: [
-      'Individual participation — 7 consecutive hours of live on-campus building.',
-      'Prize breakdown: ₹2,100 Winner, ₹1,500 1st Runner-Up, ₹1,100 2nd Runner-Up.',
-      'Evaluated on code structure, accessibility, responsive layout, and shipped functionality.',
-      'Jointly organized with the Department of AI, ML & Data Science at Marwadi University.',
-    ],
-    tags: ['Web Engineering', 'Offline Sprint', 'Individual'],
-    featured: true,
-    externalUrl: '/events',
-    ctaLabel: 'View Challenge',
-  },
-  {
-    id: 'opp-algorush-2026',
-    title: 'AlgoRush 2026 — National DSA Coding Contest',
-    organization: 'CodeNeuraX · Powered by Unstop',
-    category: 'Hackathons',
-    deadline: 'Dec 18, 2026',
-    locationOrMode: 'Online · Unstop Arena',
-    stipendOrPrize: 'Ranked Certificates & Swag',
-    summary:
-      'Timed 4-problem algorithmic contest calibrated around arrays, dynamic programming, graph traversals, and greedy optimization.',
-    details: [
-      '4 curated competitive programming problems with progressive difficulty.',
-      'Supports C++, Java, Python, and Go submissions on Unstop.',
-      'Top rankers receive verified performance badges and priority Library access.',
-    ],
-    tags: ['DSA', 'Competitive Coding', 'Unstop'],
-    featured: true,
-    externalUrl: 'https://unstop.com',
-    ctaLabel: 'Open on Unstop',
-  },
-  {
     id: 'opp-sih-2026-prep',
     title: 'Smart India Hackathon 2026 — Squad Formation & Pitch Review',
     organization: 'CodeNeuraX Community & BuddyKid',
