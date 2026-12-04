@@ -9,6 +9,13 @@
       content="CodeNeuraX (CNX) is a student-led Indian engineering and AI community with 7,000+ members across India, headquartered at Marwadi University, Rajkot."
     />
     <meta name="theme-color" content="#0E0E10" />
+    <script>
+      try {
+        if (localStorage.getItem('cnx_theme_v1') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/png" href="/images/codeneurax-mark.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +24,6 @@
       rel="stylesheet"
     />
       <link rel="preload" as="image" href="/images/ai-sparks-stage.jpg" fetchpriority="high" />
-      <meta name="description" content="CodeNeuraX is India's student-led engineering and AI collective: opportunity feed, BuddyKid hackathon squad finder, flagship summits, and free DSA & GATE archives." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CodeNeuraX" />
     <meta property="og:title" content="CodeNeuraX | Student Engineering & AI Collective" />

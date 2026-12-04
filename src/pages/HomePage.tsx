@@ -1,12 +1,19 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Cpu, Minus, Plus, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useContent } from '../context/ContentContext';
+import {
+  type AmbassadorStatusResult,
+  fetchAmbassadorApplicationStatus,
+  readAmbassadorReceipt,
+  submitPublicForm,
+} from '../lib/api';
+import { CoreTeamCarousel } from '../components/home/CoreTeamCarousel';
 import {
   AI_SPARKS_SPEAKERS,
   COMMUNITY_PARTNERS,
-  CORE_TEAM,
 } from '../data/team';
 import { RoleApplicationModal } from '../components/shared/RoleApplicationModal';
 import { DraggableMarquee } from '../components/ui/DraggableMarquee';
@@ -169,16 +176,40 @@ const CircularPhotoMosaic: React.FC<{ items: PhotoBubble[] }> = React.memo(({ it
 });
 
 export const HomePage: React.FC = () => {
-  const { pushToast, squads } = useApp();
+  const { user, pushToast, squads } = useApp();
+  const { teamMembers } = useContent();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const [ambassadorModalOpen, setAmbassadorModalOpen] = useState(false);
+  const [ambStatus, setAmbStatus] = useState<AmbassadorStatusResult | null>(null);
+
+  useEffect(() => {
+    if (ambassadorModalOpen) return;
+    let active = true;
+    const receipt = readAmbassadorReceipt();
+    const targetEmail = receipt?.email || (user.signedIn ? user.email : '');
+    if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail.trim())) {
+      return;
+    }
+    void fetchAmbassadorApplicationStatus({
+      email: targetEmail.trim(),
+      id: targetEmail === receipt?.email ? receipt?.id : undefined,
+      statusToken: targetEmail === receipt?.email ? receipt?.statusToken : undefined,
+    }).then((res) => {
+      if (active && res.ok) setAmbStatus(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [ambassadorModalOpen, user.signedIn, user.email]);
 
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactTopic, setContactTopic] = useState('Community & Campus Chapter');
   const [contactMessage, setContactMessage] = useState('');
+  const [contactWebsite, setContactWebsite] = useState('');
   const [contactSent, setContactSent] = useState(false);
+  const [submittingContact, setSubmittingContact] = useState(false);
 
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress: heroProgress } = useScroll({
@@ -188,25 +219,62 @@ export const HomePage: React.FC = () => {
   const heroBgY = useTransform(heroProgress, [0, 1], [0, 72]);
   const heroContentOpacity = useTransform(heroProgress, [0, 0.75], [1, 0.2]);
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contactName.trim() || !contactEmail.includes('@') || contactMessage.trim().length < 10) {
+    if (submittingContact) return;
+    const nameSnap = contactName.trim();
+    const emailSnap = contactEmail.trim();
+    const topicSnap = contactTopic;
+    const messageSnap = contactMessage.trim();
+    const trapSnap = contactWebsite;
+
+    if (
+      nameSnap.length < 2 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailSnap) ||
+      messageSnap.length < 10
+    ) {
       pushToast({
         title: 'Complete contact form',
-        description: 'Enter your name, valid email, and a brief note on what you need.',
+        description: 'Enter your full name, valid email, and at least 10 characters on what you need.',
         variant: 'warning',
       });
       return;
     }
-    setContactSent(true);
-    pushToast({
-      title: 'Inquiry sent to CodeNeuraX',
-      description: `Confirmation sent to ${contactEmail}.`,
-      variant: 'success',
-    });
-    setContactName('');
-    setContactEmail('');
-    setContactMessage('');
+
+    setSubmittingContact(true);
+    try {
+      const res = await submitPublicForm({
+        submissionType: 'inquiry',
+        source_section: 'contact',
+        name: nameSnap,
+        email: emailSnap,
+        topic: topicSnap,
+        message: messageSnap,
+        company_website: trapSnap,
+      });
+
+      if (!res.ok && res.status !== 0 && res.status !== 404) {
+        pushToast({
+          title: 'Could not send inquiry',
+          description: res.error || 'Please try again in a moment.',
+          variant: 'warning',
+        });
+        return;
+      }
+
+      setContactSent(true);
+      pushToast({
+        title: 'Inquiry sent to CodeNeuraX',
+        description: `Confirmation sent to ${emailSnap}.`,
+        variant: 'success',
+      });
+      setContactName('');
+      setContactEmail('');
+      setContactMessage('');
+      setContactWebsite('');
+    } finally {
+      setSubmittingContact(false);
+    }
   };
 
   return (
@@ -581,7 +649,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 4. PORCELAIN CERAMIC CLAY ECOSYSTEM SECTION */}
-      <section className="py-28 sm:py-32 bg-[#F3F4F8] text-[#0E0E10]">
+      <section className="cnx-light-band py-28 sm:py-32 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[1220px] mx-auto px-5 sm:px-8">
           <RevealBlock className="text-center max-w-xl mx-auto mb-16">
             <h2 className="text-[clamp(2rem,3.8vw,3rem)] font-bold tracking-[-0.03em] text-[#0E0E10] leading-[1.1]">
@@ -662,56 +730,12 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. OUR TEAM ONLY (Spacious & Minimal) */}
+      {/* 5. OUR TEAM ONLY (Single-Line Tactile Carousel) */}
       <section className="py-28 sm:py-32 bg-[#0E0E10]">
         <div className="max-w-[1220px] mx-auto px-5 sm:px-8">
-          <RevealBlock className="text-center max-w-xl mx-auto mb-14">
-            <h2 className="text-[clamp(2rem,3.6vw,2.9rem)] font-bold tracking-[-0.03em] text-white leading-[1.1]">
-              Our <span className="cnx-accent-gradient-dark">Team</span>
-            </h2>
+          <RevealBlock>
+            <CoreTeamCarousel members={teamMembers} />
           </RevealBlock>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {CORE_TEAM.map((member, idx) => (
-              <RevealBlock key={member.id} delay={idx * 0.04}>
-                <a
-                  href={member.linkedinUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group h-full rounded-[24px] cnx-clay-dark p-7 flex flex-col items-center text-center justify-between gap-5"
-                >
-                  <div className="w-24 h-24 rounded-full overflow-hidden ring-1 ring-white/[0.14] group-hover:ring-white/[0.28] transition-all duration-300 shadow-[0_12px_26px_rgba(0,0,0,0.55)] shrink-0">
-                    {member.avatar ? (
-                      <img
-                        src={member.avatar}
-                        alt={member.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover object-top cnx-portrait-grade group-hover:scale-[1.06]"
-                      />
-                    ) : (
-                      <div className="w-full h-full cnx-silk-spotlight flex items-center justify-center text-xl font-extrabold text-white">
-                        {member.initials}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-1">
-                    <p className="text-sm font-bold text-white inline-flex items-center justify-center gap-1">
-                      <span>{member.name}</span>
-                      <ArrowUpRight
-                        className="w-3.5 h-3.5 text-neutral-500 group-hover:text-white transition-colors"
-                        strokeWidth={1.75}
-                      />
-                    </p>
-                    <p className="text-xs font-medium text-neutral-400 leading-snug">
-                      {member.role}
-                    </p>
-                  </div>
-                </a>
-              </RevealBlock>
-            ))}
-          </div>
         </div>
 
         {/* 6. SCULPTED CERAMIC WHITE EDITORIAL SPREAD (Campus Ambassador) */}
@@ -726,15 +750,46 @@ export const HomePage: React.FC = () => {
                   Lead workshops, organize hackathon squads, and represent CodeNeuraX on your
                   campus.
                 </p>
+                {ambStatus?.found && ambStatus.applicationStatus ? (
+                  <button
+                    type="button"
+                    onClick={() => setAmbassadorModalOpen(true)}
+                    className={`mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                      ambStatus.applicationStatus === 'accepted'
+                        ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-800'
+                        : ambStatus.applicationStatus === 'rejected'
+                          ? 'border-rose-500/30 bg-rose-500/10 text-rose-800'
+                          : 'border-[#4353FF]/30 bg-[#EEF0FF] text-[#3546E0]'
+                    }`}
+                  >
+                    <span>
+                      Application Status:{' '}
+                      {ambStatus.applicationStatus === 'accepted'
+                        ? 'Accepted'
+                        : ambStatus.applicationStatus === 'rejected'
+                          ? 'Not Selected'
+                          : ambStatus.applicationStatus === 'under_review'
+                            ? 'Under Review'
+                            : 'Pending Review'}
+                    </span>
+                  </button>
+                ) : null}
               </div>
 
-              <div className="mt-10 flex flex-wrap items-center gap-6">
+              <div className="mt-10 flex flex-wrap items-center gap-5 sm:gap-6">
                 <button
                   type="button"
                   onClick={() => setAmbassadorModalOpen(true)}
                   className="cnx-clay-btn-dark px-6 py-3 rounded-xl text-sm font-semibold"
                 >
-                  Apply Now
+                  {ambStatus?.found && ambStatus.applicationStatus ? 'View Application' : 'Apply Now'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAmbassadorModalOpen(true)}
+                  className="text-sm font-semibold text-neutral-700 hover:text-[#4353FF] transition-colors"
+                >
+                  Check status
                 </button>
                 <Link
                   to="/campus-ambassadors"
@@ -763,7 +818,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 7. PORCELAIN FAQ ACCORDION + QUIET STUDIO CONTACT BAND */}
-      <section className="py-28 sm:py-32 bg-[#F3F4F8] text-[#0E0E10]">
+      <section className="cnx-light-band py-28 sm:py-32 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[900px] mx-auto px-5 sm:px-8">
           <RevealBlock className="text-center mb-14">
             <h2 className="text-[clamp(2rem,3.5vw,2.9rem)] font-bold tracking-[-0.03em] text-[#0E0E10]">
@@ -857,6 +912,16 @@ export const HomePage: React.FC = () => {
                 </div>
               ) : (
                 <form onSubmit={handleContactSubmit} className="space-y-6">
+                  <input
+                    type="text"
+                    name="company_website"
+                    value={contactWebsite}
+                    onChange={(e) => setContactWebsite(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="sr-only"
+                  />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                     <div>
                       <label
@@ -933,9 +998,10 @@ export const HomePage: React.FC = () => {
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="cnx-clay-btn-dark px-7 py-3 rounded-xl text-sm font-medium"
+                      disabled={submittingContact}
+                      className="cnx-clay-btn-dark px-7 py-3 rounded-xl text-sm font-medium disabled:opacity-60"
                     >
-                      Send inquiry
+                      {submittingContact ? 'Sending...' : 'Send inquiry'}
                     </button>
                   </div>
                 </form>

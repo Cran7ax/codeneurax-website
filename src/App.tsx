@@ -26,6 +26,9 @@ const CampusAmbassadorsPage = lazy(loadCampusAmbassadorsPage);
 const BuddyKidPage = lazy(loadBuddyKidPage);
 const ServicesPage = lazy(loadServicesPage);
 const LibraryPage = lazy(loadLibraryPage);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'CodeNeuraX | Student Engineering & AI Collective',
@@ -37,6 +40,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/buddykid': 'BuddyKid Squads | CodeNeuraX',
   '/services': 'Services | CodeNeuraX',
   '/library': 'Library | CodeNeuraX',
+  '/admin': 'Admin Console | CodeNeuraX',
 };
 
 function AnimatedRoutes() {
@@ -97,6 +101,7 @@ function AnimatedRoutes() {
             <Route path="/buddykid" element={<BuddyKidPage />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/library" element={<LibraryPage />} />
+            <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

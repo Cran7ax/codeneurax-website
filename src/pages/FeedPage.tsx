@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Bookmark, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { OPPORTUNITIES } from '../data/opportunities';
+import { useContent } from '../context/ContentContext';
 import type { OpportunityCategory, OpportunityItem } from '../types';
 import { OpportunityDetailDrawer } from '../components/shared/OpportunityDetailDrawer';
 import { HeroMount, RevealBlock } from '../components/ui/MotionPrimitives';
@@ -11,6 +11,7 @@ type FeedCategory = 'All' | 'Saved' | OpportunityCategory;
 
 export const FeedPage: React.FC = () => {
   const { bookmarkedIds, toggleBookmark } = useApp();
+  const { opportunities } = useContent();
   const [activeCategory, setActiveCategory] = useState<FeedCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItem, setSelectedItem] = useState<OpportunityItem | null>(null);
@@ -29,7 +30,7 @@ export const FeedPage: React.FC = () => {
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return OPPORTUNITIES.filter((item) => {
+    return opportunities.filter((item) => {
       const catMatch =
         activeCategory === 'All'
           ? true
@@ -46,10 +47,10 @@ export const FeedPage: React.FC = () => {
 
       return catMatch && qMatch;
     });
-  }, [activeCategory, searchQuery, bookmarkedIds]);
+  }, [opportunities, activeCategory, searchQuery, bookmarkedIds]);
 
   return (
-    <div className="bg-[#F3F4F8] text-[#0E0E10] min-h-screen">
+    <div className="cnx-light-page bg-[#F3F4F8] text-[#0E0E10] min-h-screen">
       <section className="cnx-prism-hero text-white border-b border-white/[0.08]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-28 pb-16 sm:pt-32 sm:pb-20">
           <HeroMount className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
@@ -64,7 +65,7 @@ export const FeedPage: React.FC = () => {
 
             <div className="flex items-center gap-8 text-sm text-neutral-400 shrink-0">
               <div>
-                <span className="text-2xl font-bold text-white">{OPPORTUNITIES.length}</span>
+                <span className="text-2xl font-bold text-white">{opportunities.length}</span>
                 <span className="block text-xs mt-0.5">Active listings</span>
               </div>
               <div className="h-8 w-px bg-white/[0.12]" />
@@ -77,7 +78,7 @@ export const FeedPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="py-16 sm:py-20 bg-[#F3F4F8] text-[#0E0E10]">
+      <section className="cnx-light-band py-16 sm:py-20 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
           <div className="pb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <SlidingTabs

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Loader2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { submitPublicForm } from '../../lib/api';
 import type { CnxEvent } from '../../types';
 import { Modal } from '../ui/Modal';
 
@@ -19,10 +20,13 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
   const [email, setEmail] = useState(user.email);
   const [college, setCollege] = useState(user.college);
   const [track, setTrack] = useState('Individual Builder Track');
+  const [honeypot, setHoneypot] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setError('');
+    setHoneypot('');
     if (event) {
       setName(user.name);
       setEmail(user.email);
@@ -35,14 +39,42 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
   const alreadyRegistered = registeredEvents.includes(event.id);
   const isUpcoming = event.status === 'Upcoming';
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !email.includes('@') || !college.trim()) {
-      setError('Enter your name, valid email address, and college.');
+    if (submitting) return;
+    if (
+      name.trim().length < 2 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      college.trim().length < 2
+    ) {
+      setError('Enter your full name, valid email address, and college.');
       return;
     }
+
+    setSubmitting(true);
     setError('');
-    registerForEvent(event.id, event.title);
+    try {
+      const res = await submitPublicForm({
+        submissionType: 'application',
+        type: 'event',
+        target_id: event.id,
+        target_title: event.title,
+        applicant_name: name.trim(),
+        applicant_email: email.trim(),
+        college: college.trim(),
+        metadata: { track, eventDate: event.date, eventMode: event.mode },
+        company_website: honeypot,
+      });
+
+      if (!res.ok && res.status !== 0) {
+        setError(res.error || 'Unable to register right now.');
+        return;
+      }
+
+      registerForEvent(event.id, event.title);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -83,10 +115,20 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
             <button
               type="submit"
               form="cnx-event-reg-form"
-              className="cnx-clay-btn-primary inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold"
+              disabled={submitting}
+              className="cnx-clay-btn-primary inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold disabled:opacity-50"
             >
-              <span>Confirm seat</span>
-              <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+              {submitting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Confirming...</span>
+                </>
+              ) : (
+                <>
+                  <span>Confirm seat</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                </>
+              )}
             </button>
           </div>
         )
@@ -125,13 +167,19 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
             <p className="text-[11px] font-semibold text-neutral-500 mb-2">
               {isUpcoming ? 'Highlights' : 'Key takeaways'}
             </p>
-            <ul className="divide-y divide-black/[0.07] text-xs sm:text-[13px] text-neutral-700 leading-relaxed">
-              {event.highlights.slice(0, 3).map((h) => (
-                <li key={h} className="py-2 first:pt-0 last:pb-0">
-                  {h}
-                </li>
-              ))}
-            </ul>
+            {event.highlights.length > 0 ? (
+              <ul className="divide-y divide-black/[0.07] text-xs sm:text-[13px] text-neutral-700 leading-relaxed">
+                {event.highlights.slice(0, 3).map((h) => (
+                  <li key={h} className="py-2 first:pt-0 last:pb-0">
+                    {h}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs sm:text-[13px] text-neutral-700 leading-relaxed">
+                {event.subtitle}
+              </p>
+            )}
           </div>
         </div>
 
@@ -150,9 +198,19 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
             ) : (
               <form
                 id="cnx-event-reg-form"
-                onSubmit={handleSubmit}
+                onSubmit={(e) => void handleSubmit(e)}
                 className="h-full rounded-[18px] cnx-bento-tile p-5 flex flex-col justify-center space-y-4"
               >
+                <input
+                  type="text"
+                  name="company_website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="sr-only"
+                />
                 <div>
                   <p className="text-sm font-bold text-[#0E111B]">Reserve your spot</p>
                   <p className="text-xs text-neutral-500 mt-0.5">{event.subtitle}</p>

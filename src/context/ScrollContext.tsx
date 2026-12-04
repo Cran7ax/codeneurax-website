@@ -116,8 +116,10 @@ export const SmoothScrollProvider: React.FC<{ children: React.ReactNode }> = ({ 
       lenisRef.current?.stop();
       stopRaf();
       document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
       lenisRef.current?.start();
       lenisRef.current?.resize();
       startRaf();
@@ -125,6 +127,7 @@ export const SmoothScrollProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
     return () => {
       document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
     };
   }, [lockCount, startRaf, stopRaf]);
 

@@ -1,11 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import {
-  COMPLETED_EVENTS,
-  TOPICS_WE_COVER,
-  UPCOMING_EVENTS,
-} from '../data/events';
+import { useContent } from '../context/ContentContext';
+import { TOPICS_WE_COVER } from '../data/events';
 import type { CnxEvent } from '../types';
 import { EventRegistrationModal } from '../components/shared/EventRegistrationModal';
 import { HeroMount, RevealBlock } from '../components/ui/MotionPrimitives';
@@ -15,15 +12,14 @@ import { SlidingTabs } from '../components/ui/SlidingTabs';
 type GalleryFilter = 'All' | 'Upcoming' | 'Completed' | 'Workshops';
 
 export const EventsPage: React.FC = () => {
+  const { events: allEvents, upcomingEvents, completedEvents } = useContent();
   const [filter, setFilter] = useState<GalleryFilter>('All');
   const [selectedEvent, setSelectedEvent] = useState<CnxEvent | null>(null);
 
-  const allEvents = useMemo(() => [...UPCOMING_EVENTS, ...COMPLETED_EVENTS], []);
-
   const filteredEvents = useMemo(() => {
     if (filter === 'All') return allEvents;
-    if (filter === 'Upcoming') return UPCOMING_EVENTS;
-    if (filter === 'Completed') return COMPLETED_EVENTS;
+    if (filter === 'Upcoming') return upcomingEvents;
+    if (filter === 'Completed') return completedEvents;
     return allEvents.filter(
       (e) =>
         e.category.toLowerCase().includes('summit') ||
@@ -31,7 +27,7 @@ export const EventsPage: React.FC = () => {
         e.category.toLowerCase().includes('interview') ||
         e.category.toLowerCase().includes('career'),
     );
-  }, [filter, allEvents]);
+  }, [filter, allEvents, upcomingEvents, completedEvents]);
 
   return (
     <div className="bg-[#0E0E10] text-white min-h-screen">
@@ -92,7 +88,7 @@ export const EventsPage: React.FC = () => {
       </section>
 
       {/* Porcelain Ceramic Clay 2-Column Editorial Event Directory */}
-      <section className="py-20 sm:py-24 bg-[#F3F4F8] text-[#0E0E10]">
+      <section className="cnx-light-band py-20 sm:py-24 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 border-b border-black/[0.08]">
             <h2 className="text-2xl sm:text-3xl font-bold text-[#0E0E10] tracking-tight">

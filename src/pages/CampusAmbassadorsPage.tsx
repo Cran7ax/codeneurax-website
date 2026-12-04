@@ -1,6 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
-import { CAMPUS_AMBASSADORS } from '../data/ambassadors';
+import { useApp } from '../context/AppContext';
+import { useContent } from '../context/ContentContext';
+import {
+  AmbassadorStatusResult,
+  fetchAmbassadorApplicationStatus,
+  readAmbassadorReceipt,
+} from '../lib/api';
+import { AmbassadorStatusCard } from '../components/shared/AmbassadorStatusCard';
 import { RoleApplicationModal } from '../components/shared/RoleApplicationModal';
 import { HeroMount, RevealBlock } from '../components/ui/MotionPrimitives';
 
@@ -28,54 +35,126 @@ const PROCESS_STEPS = [
 ];
 
 export const CampusAmbassadorsPage: React.FC = () => {
+  const { user } = useApp();
+  const { ambassadors } = useContent();
   const [query, setQuery] = useState('');
   const [applyOpen, setApplyOpen] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusResult, setStatusResult] = useState<AmbassadorStatusResult | null>(null);
+  const [checkedEmail, setCheckedEmail] = useState('');
+
+  const runStatusLookup = useCallback(async (email: string, id?: string, token?: string) => {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
+    setStatusLoading(true);
+    try {
+      const res = await fetchAmbassadorApplicationStatus({
+        email: email.trim(),
+        id,
+        statusToken: token,
+      });
+      setCheckedEmail(email.trim());
+      setStatusResult(res);
+    } finally {
+      setStatusLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (applyOpen) return;
+    const receipt = readAmbassadorReceipt();
+    if (receipt) {
+      void runStatusLookup(receipt.email, receipt.id, receipt.statusToken);
+    } else if (user.signedIn && user.email) {
+      void runStatusLookup(user.email);
+    }
+  }, [applyOpen, user.signedIn, user.email, runStatusLookup]);
+
+  const uniqueCollegeCount = useMemo(
+    () =>
+      new Set(
+        ambassadors
+          .map((a) => a.college.trim().toLowerCase())
+          .filter(Boolean),
+      ).size,
+    [ambassadors],
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return CAMPUS_AMBASSADORS;
-    return CAMPUS_AMBASSADORS.filter(
+    if (!q) return ambassadors;
+    return ambassadors.filter(
       (a) =>
         a.name.toLowerCase().includes(q) ||
         a.college.toLowerCase().includes(q) ||
         a.city.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [ambassadors, query]);
 
   return (
     <div className="bg-[#0E0E10] text-white min-h-screen">
       {/* Clean Typographic Prism Hero */}
       <section className="cnx-prism-hero border-b border-white/[0.08]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-28 pb-16 sm:pt-32 sm:pb-20">
-          <HeroMount className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-            <div className="max-w-2xl">
-              <h1 className="text-[clamp(2.35rem,4.6vw,3.75rem)] font-bold tracking-[-0.035em] text-white leading-[1.08]">
-                Student leaders scaling{' '}
-                <span className="cnx-accent-gradient-dark">chapters</span> across India.
-              </h1>
-              <p className="mt-3.5 text-[15px] sm:text-base text-neutral-300 leading-relaxed">
-                Student leads representing CodeNeuraX across Indian campuses.
-              </p>
+          <HeroMount className="space-y-8">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+              <div className="max-w-2xl">
+                <h1 className="text-[clamp(2.35rem,4.6vw,3.75rem)] font-bold tracking-[-0.035em] text-white leading-[1.08]">
+                  Student leaders scaling{' '}
+                  <span className="cnx-accent-gradient-dark">chapters</span> across India.
+                </h1>
+                <p className="mt-3.5 text-[15px] sm:text-base text-neutral-300 leading-relaxed">
+                  Student leads representing CodeNeuraX across Indian campuses.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setApplyOpen(true)}
+                  className="cnx-clay-btn-white inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold w-fit"
+                >
+                  Become a Campus Ambassador
+                  <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
+                </button>
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setApplyOpen(true)}
-              className="cnx-clay-btn-white inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold shrink-0 w-fit"
-            >
-              Become a Campus Ambassador
-              <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
-            </button>
+            <div className="max-w-2xl">
+              <AmbassadorStatusCard
+                statusResult={statusResult}
+                checkedEmail={checkedEmail}
+                loading={statusLoading}
+                tone="dark"
+                compact
+                onRefresh={() => {
+                  const receipt = readAmbassadorReceipt();
+                  const target = checkedEmail || receipt?.email || user.email;
+                  if (target) {
+                    void runStatusLookup(
+                      target,
+                      target === receipt?.email ? receipt.id : undefined,
+                      target === receipt?.email ? receipt.statusToken : undefined,
+                    );
+                  }
+                }}
+                onLookupEmail={(email) => runStatusLookup(email)}
+                onOpenModal={() => setApplyOpen(true)}
+              />
+            </div>
           </HeroMount>
 
           <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.1] border-y border-white/[0.1]">
             <div className="py-6 sm:pr-8 flex items-baseline justify-between">
               <span className="text-sm font-medium text-neutral-400">Campus Ambassadors</span>
-              <span className="text-3xl font-extrabold text-white">08</span>
+              <span className="text-3xl font-extrabold text-white">
+                {String(ambassadors.length).padStart(2, '0')}
+              </span>
             </div>
             <div className="py-6 sm:px-8 flex items-baseline justify-between">
               <span className="text-sm font-medium text-neutral-400">Partner Colleges</span>
-              <span className="text-3xl font-extrabold text-white">08</span>
+              <span className="text-3xl font-extrabold text-white">
+                {String(uniqueCollegeCount).padStart(2, '0')}
+              </span>
             </div>
             <div className="py-6 sm:pl-8 flex items-baseline justify-between">
               <span className="text-sm font-medium text-neutral-400">Reach</span>
@@ -86,7 +165,7 @@ export const CampusAmbassadorsPage: React.FC = () => {
       </section>
 
       {/* Porcelain Section: Circular Clay Medallions (zero icon soup, zero #1 tags) */}
-      <section className="py-20 bg-[#F3F4F8] text-[#0E0E10]">
+      <section className="cnx-light-band py-20 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-12">
             <div>
@@ -112,25 +191,32 @@ export const CampusAmbassadorsPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {filtered.map((amb, idx) => (
-              <RevealBlock key={amb.id} delay={Math.min(idx * 0.04, 0.2)}>
-                <a
-                  href={amb.linkedinUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group h-full rounded-[26px] cnx-clay-light p-7 flex flex-col items-center text-center justify-between gap-5"
-                >
+            {filtered.map((amb, idx) => {
+              const cardBody = (
+                <>
                   <div className="flex flex-col items-center">
-                    <div className="w-20 h-20 rounded-full bg-[#151722] text-white ring-1 ring-black/[0.08] group-hover:ring-black/[0.2] transition-all duration-300 shadow-[inset_0_2px_4px_rgba(255,255,255,0.16),0_12px_24px_-8px_rgba(14,14,16,0.38)] flex items-center justify-center text-xl font-extrabold tracking-tight">
-                      {amb.initials}
+                    <div className="w-20 h-20 rounded-full overflow-hidden bg-[#151722] text-white ring-1 ring-black/[0.08] group-hover:ring-black/[0.2] transition-all duration-300 shadow-[inset_0_2px_4px_rgba(255,255,255,0.16),0_12px_24px_-8px_rgba(14,14,16,0.38)] flex items-center justify-center text-xl font-extrabold tracking-tight">
+                      {amb.avatarUrl ? (
+                        <img
+                          src={amb.avatarUrl}
+                          alt={amb.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      ) : (
+                        amb.initials
+                      )}
                     </div>
 
                     <h3 className="mt-5 text-base font-bold text-[#0E0E10] tracking-tight inline-flex items-center gap-1 group-hover:text-[#4353FF] transition-colors">
                       <span>{amb.name}</span>
-                      <ArrowUpRight
-                        className="w-3.5 h-3.5 text-neutral-400 group-hover:text-[#4353FF] transition-colors"
-                        strokeWidth={1.75}
-                      />
+                      {amb.linkedinUrl ? (
+                        <ArrowUpRight
+                          className="w-3.5 h-3.5 text-neutral-400 group-hover:text-[#4353FF] transition-colors"
+                          strokeWidth={1.75}
+                        />
+                      ) : null}
                     </h3>
 
                     <p className="mt-1 text-xs font-medium text-neutral-700 leading-snug">
@@ -142,9 +228,28 @@ export const CampusAmbassadorsPage: React.FC = () => {
                   <p className="pt-4 border-t border-black/[0.07] w-full text-xs text-neutral-600 leading-relaxed">
                     {amb.focus}
                   </p>
-                </a>
-              </RevealBlock>
-            ))}
+                </>
+              );
+
+              return (
+                <RevealBlock key={amb.id} delay={Math.min(idx * 0.04, 0.2)}>
+                  {amb.linkedinUrl ? (
+                    <a
+                      href={amb.linkedinUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group h-full rounded-[26px] cnx-clay-light p-7 flex flex-col items-center text-center justify-between gap-5"
+                    >
+                      {cardBody}
+                    </a>
+                  ) : (
+                    <div className="group h-full rounded-[26px] cnx-clay-light p-7 flex flex-col items-center text-center justify-between gap-5">
+                      {cardBody}
+                    </div>
+                  )}
+                </RevealBlock>
+              );
+            })}
           </div>
         </div>
       </section>

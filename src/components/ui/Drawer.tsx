@@ -46,6 +46,7 @@ export const Drawer: React.FC<DrawerProps> = ({
     <AnimatePresence>
       {open && (
         <div
+          data-lenis-prevent
           className="fixed inset-0 z-[65] flex items-center justify-center p-3 sm:p-5"
           role="dialog"
           aria-modal="true"
@@ -65,7 +66,7 @@ export const Drawer: React.FC<DrawerProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
-            className={`relative z-10 w-full ${maxWidthClass} max-h-[calc(100vh-2rem)] rounded-[24px] cnx-bento-popout text-[#0E111B] flex flex-col overflow-hidden`}
+            className={`relative z-10 w-full ${maxWidthClass} max-h-[90dvh] rounded-[24px] cnx-bento-popout text-[#0E111B] flex flex-col overflow-hidden`}
           >
             <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 shrink-0">
               <div className="min-w-0">
@@ -89,7 +90,7 @@ export const Drawer: React.FC<DrawerProps> = ({
 
             <div
               data-lenis-prevent
-              className="flex-1 overflow-y-auto overscroll-contain px-6 pb-5"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 pb-5"
             >
               {children}
             </div>

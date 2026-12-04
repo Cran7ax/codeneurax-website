@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { submitPublicForm } from '../lib/api';
 import { SERVICE_KPIS, SERVICE_OFFERINGS, SERVICE_PRINCIPLES } from '../data/services';
 import type { ServiceOffering } from '../types';
 import { Drawer } from '../components/ui/Drawer';
@@ -17,24 +18,57 @@ export const ServicesPage: React.FC = () => {
   const [projectScope, setProjectScope] = useState('AI & Automation');
   const [preferredDate, setPreferredDate] = useState('2026-12-05');
   const [brief, setBrief] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [booked, setBooked] = useState(false);
+  const [submittingConsult, setSubmittingConsult] = useState(false);
 
-  const handleBookConsultation = (e: React.FormEvent) => {
+  const handleBookConsultation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientName.trim() || !clientEmail.includes('@') || brief.trim().length < 15) {
+    if (submittingConsult) return;
+    if (
+      clientName.trim().length < 2 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail.trim()) ||
+      brief.trim().length < 15
+    ) {
       pushToast({
         title: 'Complete consultation details',
-        description: 'Enter your name, email, and at least 15 characters on project scope.',
+        description: 'Enter your full name, valid email, and at least 15 characters on project scope.',
         variant: 'warning',
       });
       return;
     }
-    setBooked(true);
-    pushToast({
-      title: 'Consultation scheduled',
-      description: `Architecture call requested for ${preferredDate} (${projectScope}).`,
-      variant: 'success',
-    });
+
+    setSubmittingConsult(true);
+    try {
+      const res = await submitPublicForm({
+        submissionType: 'inquiry',
+        source_section: 'services_consultation',
+        name: clientName.trim(),
+        email: clientEmail.trim(),
+        topic: projectScope,
+        message: brief.trim(),
+        metadata: { preferredDate },
+        company_website: honeypot,
+      });
+
+      if (!res.ok && res.status !== 0 && res.status !== 404) {
+        pushToast({
+          title: 'Could not schedule consultation',
+          description: res.error || 'Please try again in a moment.',
+          variant: 'warning',
+        });
+        return;
+      }
+
+      setBooked(true);
+      pushToast({
+        title: 'Consultation scheduled',
+        description: `Architecture call requested for ${preferredDate} (${projectScope}).`,
+        variant: 'success',
+      });
+    } finally {
+      setSubmittingConsult(false);
+    }
   };
 
   return (
@@ -95,7 +129,7 @@ export const ServicesPage: React.FC = () => {
       </section>
 
       {/* Band 3 — Static "What we build" Header + Balanced 2-Column Sculpted Clay Grid */}
-      <section id="capabilities" className="scroll-mt-20 py-24 sm:py-28 bg-[#F3F4F8] text-[#0E0E10]">
+      <section id="capabilities" className="cnx-light-band scroll-mt-20 py-24 sm:py-28 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
           {/* Completely static, full-width balanced editorial header (zero sticky drift) */}
           <RevealBlock className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-end pb-12 mb-12 border-b border-black/[0.08]">
@@ -151,7 +185,7 @@ export const ServicesPage: React.FC = () => {
       </section>
 
       {/* Band 4 — How We Work (Calm 3-Column Strip) */}
-      <section className="py-20 bg-[#EAECEF] text-[#0E0E10] border-t border-black/[0.08]">
+      <section className="cnx-light-band py-20 bg-[#EAECEF] text-[#0E0E10] border-t border-black/[0.08]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
           <RevealBlock className="mb-12">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#0E0E10]">
@@ -305,9 +339,10 @@ export const ServicesPage: React.FC = () => {
               <button
                 type="submit"
                 form="cnx-consult-form"
-                className="cnx-clay-btn-primary px-5 py-2 rounded-xl text-xs font-semibold"
+                disabled={submittingConsult}
+                className="cnx-clay-btn-primary px-5 py-2 rounded-xl text-xs font-semibold disabled:opacity-60"
               >
-                Confirm booking
+                {submittingConsult ? 'Scheduling...' : 'Confirm booking'}
               </button>
             </div>
           )
@@ -343,6 +378,16 @@ export const ServicesPage: React.FC = () => {
                 onSubmit={handleBookConsultation}
                 className="h-full rounded-[18px] cnx-bento-tile p-4 sm:p-5 space-y-3"
               >
+                <input
+                  type="text"
+                  name="company_website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="sr-only"
+                />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-neutral-500 mb-1">

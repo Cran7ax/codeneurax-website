@@ -24,7 +24,7 @@ export const WorkWithUsPage: React.FC = () => {
   }, [department]);
 
   return (
-    <div className="bg-[#F3F4F8] text-[#0E0E10] min-h-screen">
+    <div className="cnx-light-page bg-[#F3F4F8] text-[#0E0E10] min-h-screen">
       {/* Clean Typographic Prism Hero */}
       <section className="cnx-prism-hero text-white border-b border-white/[0.08]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-28 pb-16 sm:pt-32 sm:pb-20">
@@ -41,7 +41,7 @@ export const WorkWithUsPage: React.FC = () => {
       </section>
 
       {/* Porcelain Ceramic Clay Open Roles Directory */}
-      <section className="py-20 bg-[#F3F4F8] text-[#0E0E10]">
+      <section className="cnx-light-band py-20 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
             <SlidingTabs

@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Download, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { LEETCODE_COMPANY_ROWS, LIBRARY_RESOURCES } from '../data/library';
+import { useContent } from '../context/ContentContext';
+import { LEETCODE_COMPANY_ROWS } from '../data/library';
 import type { LibraryCategory, LibraryResource } from '../types';
 import { Drawer } from '../components/ui/Drawer';
 import { Modal } from '../components/ui/Modal';
@@ -16,6 +17,7 @@ const LIBRARY_TABS: LibraryCategory[] = [
 
 export const LibraryPage: React.FC = () => {
   const { pushToast } = useApp();
+  const { libraryResources } = useContent();
   const [activeTab, setActiveTab] = useState<LibraryCategory>('Previous Year Questions');
   const [searchQuery, setSearchQuery] = useState('');
   const [previewResource, setPreviewResource] = useState<LibraryResource | null>(null);
@@ -25,7 +27,7 @@ export const LibraryPage: React.FC = () => {
 
   const filteredResources = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return LIBRARY_RESOURCES.filter((res) => {
+    return libraryResources.filter((res) => {
       const tabMatch = res.category === activeTab;
       const qMatch =
         !q ||
@@ -34,7 +36,7 @@ export const LibraryPage: React.FC = () => {
         res.tags.some((t) => t.toLowerCase().includes(q));
       return tabMatch && qMatch;
     });
-  }, [activeTab, searchQuery]);
+  }, [libraryResources, activeTab, searchQuery]);
 
   const filteredLeetCode = useMemo(() => {
     return LEETCODE_COMPANY_ROWS.filter((row) => {
@@ -80,7 +82,7 @@ export const LibraryPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#F3F4F8] text-[#0E0E10] min-h-screen">
+    <div className="cnx-light-page bg-[#F3F4F8] text-[#0E0E10] min-h-screen">
       {/* Clean Prism Hero + Sleek LeetCode Index Bar */}
       <section className="cnx-prism-hero text-white border-b border-white/[0.08]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-28 pb-16 sm:pt-32 sm:pb-20 space-y-10">
@@ -116,7 +118,7 @@ export const LibraryPage: React.FC = () => {
       </section>
 
       {/* Porcelain Ceramic Clay Archive — Spacious 2-Column Editorial Index */}
-      <section className="py-16 sm:py-20 bg-[#F3F4F8] text-[#0E0E10]">
+      <section className="cnx-light-band py-16 sm:py-20 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
           <div className="pb-6 border-b border-black/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <SlidingTabs
@@ -125,7 +127,7 @@ export const LibraryPage: React.FC = () => {
               options={LIBRARY_TABS.map((tab) => ({
                 id: tab,
                 label: tab,
-                count: LIBRARY_RESOURCES.filter((r) => r.category === tab).length,
+                count: libraryResources.filter((r) => r.category === tab).length,
               }))}
             />
 
@@ -222,14 +224,27 @@ export const LibraryPage: React.FC = () => {
               <span className="text-xs font-semibold text-neutral-600">
                 {previewResource.format}
               </span>
-              <button
-                type="button"
-                onClick={() => handleDownloadPack(previewResource)}
-                className="cnx-clay-btn-primary inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold"
-              >
-                <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
-                <span>Download pack</span>
-              </button>
+              <div className="flex items-center gap-2.5">
+                {previewResource.resourceUrl && (
+                  <a
+                    href={previewResource.resourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="cnx-bento-btn-muted inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold"
+                  >
+                    <span>Open Link</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.85} />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPack(previewResource)}
+                  className="cnx-clay-btn-primary inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold"
+                >
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
+                  <span>Download pack</span>
+                </button>
+              </div>
             </div>
           )
         }
@@ -262,23 +277,36 @@ export const LibraryPage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-7 flex flex-col gap-3">
-              <div className="rounded-[18px] cnx-bento-tile p-4 sm:p-5">
-                <p className="text-[11px] font-semibold text-neutral-500 mb-2">Included modules</p>
-                <ul className="divide-y divide-black/[0.07] text-xs sm:text-[13px] text-neutral-700 leading-relaxed">
-                  {previewResource.sampleTopics.map((topic) => (
-                    <li key={topic} className="py-2 first:pt-0 last:pb-0">
-                      {topic}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {previewResource.sampleTopics.length > 0 ? (
+                <div className="rounded-[18px] cnx-bento-tile p-4 sm:p-5">
+                  <p className="text-[11px] font-semibold text-neutral-500 mb-2">
+                    Included modules
+                  </p>
+                  <ul className="divide-y divide-black/[0.07] text-xs sm:text-[13px] text-neutral-700 leading-relaxed">
+                    {previewResource.sampleTopics.map((topic) => (
+                      <li key={topic} className="py-2 first:pt-0 last:pb-0">
+                        {topic}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
 
-              <div className="flex-1 rounded-[16px] bg-[#141620] text-neutral-200 p-4 space-y-1.5 shadow-[inset_0_2px_6px_rgba(0,0,0,0.5)]">
-                <p className="text-[11px] font-medium text-neutral-400">Technical checkpoint</p>
-                <pre className="font-mono text-[11.5px] text-neutral-200 whitespace-pre-wrap leading-relaxed overflow-x-auto">
-                  {previewResource.previewSnippet}
-                </pre>
-              </div>
+              {previewResource.previewSnippet.trim() ? (
+                <div className="flex-1 rounded-[16px] bg-[#141620] text-neutral-200 p-4 space-y-1.5 shadow-[inset_0_2px_6px_rgba(0,0,0,0.5)]">
+                  <p className="text-[11px] font-medium text-neutral-400">Technical checkpoint</p>
+                  <pre className="font-mono text-[11.5px] text-neutral-200 whitespace-pre-wrap leading-relaxed overflow-x-auto">
+                    {previewResource.previewSnippet}
+                  </pre>
+                </div>
+              ) : (
+                <div className="flex-1 rounded-[18px] cnx-bento-well p-4 sm:p-5 flex flex-col justify-center gap-1.5">
+                  <p className="text-[11px] font-semibold text-neutral-600">Pack summary</p>
+                  <p className="text-xs sm:text-[13px] text-neutral-700 leading-relaxed">
+                    Download the compiled Markdown brief or open the attached study reference directly.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         )}

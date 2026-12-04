@@ -142,7 +142,7 @@ export const AiSparksPage: React.FC = () => {
       </section>
 
       {/* Alternating Pure-White Schedule Band */}
-      <section className="py-20 bg-[#F3F4F8] text-[#0E0E10]">
+      <section className="cnx-light-band py-20 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[1240px] mx-auto px-5 sm:px-8">
           <SectionHeader
             tone="light"

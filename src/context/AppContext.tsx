@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { INITIAL_INCOMING_REQUESTS, INITIAL_SQUADS } from '../data/buddykid';
+import { ContentProvider, useContent } from './ContentContext';
 import type { JoinRequest, Squad, UserProfile } from '../types';
 
 export interface ToastMessage {
@@ -52,6 +53,8 @@ interface AppContextValue {
   registerForEvent: (eventId: string, eventTitle: string) => void;
   appliedRoles: string[];
   applyForRole: (roleId: string, roleTitle: string) => void;
+  fullDarkMode: boolean;
+  toggleFullDarkMode: () => void;
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
 }
@@ -84,6 +87,14 @@ function writeStorage(key: string, value: unknown): void {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     /* ignore storage quota or private mode errors */
+  }
+}
+
+function readThemePreference(): boolean {
+  try {
+    return localStorage.getItem('cnx_theme_v1') === 'dark';
+  } catch {
+    return false;
   }
 }
 
@@ -171,6 +182,7 @@ function sanitizeRequests(value: unknown, fallback: JoinRequest[]): JoinRequest[
 
 const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pushToast, dismissToast } = useToasts();
+  const { resetDismissedBroadcasts } = useContent();
 
   const [user, setUser] = useState<UserProfile>(() =>
     readStorage('cnx_user_v1', DEFAULT_USER),
@@ -193,6 +205,7 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
   const [appliedRoles, setAppliedRoles] = useState<string[]>(() =>
     readStorage('cnx_applied_roles_v1', []),
   );
+  const [fullDarkMode, setFullDarkMode] = useState<boolean>(readThemePreference);
 
   useEffect(() => writeStorage('cnx_user_v1', user), [user]);
   useEffect(() => writeStorage('cnx_bookmarks_v1', bookmarkedIds), [bookmarkedIds]);
@@ -202,20 +215,46 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
   useEffect(() => writeStorage('cnx_registered_events_v1', registeredEvents), [registeredEvents]);
   useEffect(() => writeStorage('cnx_applied_roles_v1', appliedRoles), [appliedRoles]);
 
+  useEffect(() => {
+    if (fullDarkMode) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    try {
+      localStorage.setItem('cnx_theme_v1', fullDarkMode ? 'dark' : 'default');
+    } catch {
+      /* ignore storage quota or private mode errors */
+    }
+  }, [fullDarkMode]);
+
+  const toggleFullDarkMode = useCallback(() => {
+    setFullDarkMode((prev) => !prev);
+  }, []);
+
   const toggleSignIn = useCallback(() => {
     const nextSignedIn = !user.signedIn;
     setUser((prev) => ({ ...prev, signedIn: nextSignedIn }));
+    if (nextSignedIn) {
+      resetDismissedBroadcasts();
+    }
     pushToast({
       title: nextSignedIn ? `Signed in as ${user.name}` : 'Switched to guest mode',
       description: nextSignedIn
         ? 'Squad approvals and join requests are active.'
         : 'Sign back in anytime from the header.',
     });
-  }, [user.signedIn, user.name, pushToast]);
+  }, [user.signedIn, user.name, pushToast, resetDismissedBroadcasts]);
 
-  const updateUserProfile = useCallback((partial: Partial<UserProfile>) => {
-    setUser((prev) => ({ ...prev, ...partial }));
-  }, []);
+  const updateUserProfile = useCallback(
+    (partial: Partial<UserProfile>) => {
+      if (partial.signedIn === true && !user.signedIn) {
+        resetDismissedBroadcasts();
+      }
+      setUser((prev) => ({ ...prev, ...partial }));
+    },
+    [user.signedIn, resetDismissedBroadcasts],
+  );
 
   const toggleBookmark = useCallback(
     (id: string) => {
@@ -498,6 +537,8 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
       registerForEvent,
       appliedRoles,
       applyForRole,
+      fullDarkMode,
+      toggleFullDarkMode,
       pushToast,
       dismissToast,
     }),
@@ -519,6 +560,8 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
       registerForEvent,
       appliedRoles,
       applyForRole,
+      fullDarkMode,
+      toggleFullDarkMode,
       pushToast,
       dismissToast,
     ],
@@ -529,7 +572,9 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <ToastProvider>
-    <AppProviderInner>{children}</AppProviderInner>
+    <ContentProvider>
+      <AppProviderInner>{children}</AppProviderInner>
+    </ContentProvider>
   </ToastProvider>
 );
 

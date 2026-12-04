@@ -767,3 +767,546 @@ html.lenis body {
 .lenis.lenis-scrolling iframe {
   pointer-events: none;
 }
+
+.cnx-modal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.cnx-modal-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.cnx-modal-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cnx-modal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+.cnx-modal-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* ============================================================================
+   FULL DARK MODE TOGGLE TRACK (CNX BRAND PRISM) & LAYERED OBSIDIAN THEME
+   Default state leaves all white/porcelain sections 100% untouched.
+   ============================================================================ */
+
+.cnx-prism-switch-on {
+  background: linear-gradient(135deg, #2F7CF6 0%, #4353FF 58%, #5855FF 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    0 0 14px -2px rgba(67, 83, 255, 0.55);
+}
+
+.cnx-light-page,
+.cnx-light-band,
+.cnx-clay-light-static,
+.cnx-bento-popout,
+.cnx-bento-tile,
+.cnx-bento-well {
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    color 220ms ease;
+}
+
+html[data-theme="dark"] .cnx-light-page {
+  background-color: #13141A;
+  color: #F5F6FA;
+}
+
+/* Converted Porcelain Light Sections (#F3F4F8 & #EAECEF) */
+html[data-theme="dark"] .cnx-light-band {
+  background-color: #13141A;
+  color: #F5F6FA;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .cnx-light-band.bg-\[\#EAECEF\] {
+  background-color: #161821;
+  border-top-color: rgba(255, 255, 255, 0.07);
+}
+
+html[data-theme="dark"] .cnx-accent-gradient-light {
+  background-image: linear-gradient(110deg, #60A5FA 0%, #6374FF 58%, #A5B4FC 100%);
+}
+
+/* Converted Light Clay Cards (both inside light bands and standalone on dark bands) */
+html[data-theme="dark"] .cnx-clay-light,
+html[data-theme="dark"] .cnx-clay-light-static {
+  background: linear-gradient(165deg, #1B1D26 0%, #15161E 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #F5F6FA;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 18px 34px -22px rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme="dark"] .cnx-clay-light:hover {
+  background: linear-gradient(165deg, #20232F 0%, #171923 100%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 24px 44px -20px rgba(0, 0, 0, 0.84);
+}
+
+/* Converted Pop-Out Modals & Drawers (.cnx-bento-popout) */
+html[data-theme="dark"] .cnx-bento-popout {
+  background-color: #111219;
+  background-image:
+    radial-gradient(ellipse 85% 65% at 0% 0%, rgba(27, 142, 242, 0.12), transparent 60%),
+    radial-gradient(ellipse 75% 60% at 100% 100%, rgba(225, 73, 138, 0.08), transparent 62%),
+    linear-gradient(162deg, #171923 0%, #111219 100%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #F5F6FA;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.12),
+    inset 0 -10px 22px rgba(0, 0, 0, 0.55),
+    0 34px 86px -18px rgba(0, 0, 0, 0.88),
+    0 12px 28px -10px rgba(0, 0, 0, 0.52);
+}
+
+html[data-theme="dark"] .cnx-bento-tile,
+html[data-theme="dark"] .cnx-bento-tile-hover {
+  background: linear-gradient(165deg, #1D1F2B 0%, #171923 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #F5F6FA;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 24px -16px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme="dark"] .cnx-bento-tile-hover:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 18px 32px -14px rgba(0, 0, 0, 0.8);
+}
+
+html[data-theme="dark"] .cnx-bento-well {
+  background: #101117;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #D4D8E4;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] .cnx-bento-close {
+  background: linear-gradient(165deg, #222534 0%, #171923 100%);
+  color: #A3A9BA;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+html[data-theme="dark"] .cnx-bento-close:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+html[data-theme="dark"] .cnx-bento-btn-muted {
+  background: #1D202B;
+  color: #E4E7F2;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .cnx-bento-btn-muted:hover {
+  background: #252938;
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="dark"] .cnx-bento-input {
+  background: #101117;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #F5F6FA;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.48);
+}
+
+html[data-theme="dark"] select.cnx-bento-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23A3A9BA' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] .cnx-bento-input::placeholder {
+  color: #6E7485;
+}
+
+html[data-theme="dark"] .cnx-bento-input:focus {
+  background: #141620;
+  border-color: #6374FF;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(99, 116, 255, 0.20);
+}
+
+html[data-theme="dark"] .cnx-bento-popout .bg-\[\#C6CDE0\]\/45 {
+  background-color: rgba(11, 12, 18, 0.78);
+}
+
+/* Scoped Typography, Borders, Inputs, Buttons & Badges Inside Converted Light Containers */
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .cnx-clay-btn-dark {
+  background: linear-gradient(180deg, #FFFFFF 0%, #ECEFF6 100%);
+  color: #0E0E10;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -3px 6px rgba(14, 14, 16, 0.1),
+    0 10px 24px -10px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .cnx-clay-btn-dark:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -3px 7px rgba(14, 14, 16, 0.12),
+    0 16px 32px -10px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-\[\#0E0E10\],
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-\[\#0E111B\],
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-neutral-900,
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-neutral-800 {
+  color: #F5F6FA;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-neutral-700 {
+  color: #D4D8E4;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-neutral-600 {
+  color: #A3A9BA;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-neutral-500 {
+  color: #767C8F;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-\[\#4353FF\],
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-\[\#3242D6\] {
+  color: #818CF8;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) :is(.text-emerald-600, .text-emerald-700) {
+  color: #34D399;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .text-rose-600 {
+  color: #FB7185;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .hover\:text-\[\#0E0E10\]:hover,
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .hover\:text-\[\#0E111B\]:hover {
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .hover\:text-\[\#4353FF\]:hover,
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .hover\:text-\[\#3242D6\]:hover,
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .group:hover .group-hover\:text-\[\#4353FF\] {
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) :is(.border-black\/\[0\.06\], .border-black\/\[0\.07\], .border-black\/\[0\.08\], .border-black\/\[0\.09\], .border-black\/\[0\.1\], .border-black\/10, .border-black\/15, .border-\[\#0E0E10\]\/\[0\.06\], .border-\[\#0E0E10\]\/\[0\.08\], .border-neutral-200) {
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) :is(.divide-black\/\[0\.05\], .divide-black\/\[0\.06\], .divide-black\/\[0\.07\], .divide-black\/\[0\.08\], .divide-\[\#0E0E10\]\/\[0\.08\]) > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .ring-black\/\[0\.08\] {
+  --tw-ring-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light, .cnx-clay-light-static, .cnx-bento-popout) .group:hover .group-hover\:ring-black\/\[0\.2\] {
+  --tw-ring-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Inputs, Search Bars, Textareas & Selects inside Converted Light Bands */
+html[data-theme="dark"] .cnx-light-band :is(input, select, textarea) {
+  color: #F5F6FA;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="dark"] .cnx-light-band :is(input, select, textarea)::placeholder {
+  color: #6E7485;
+}
+
+html[data-theme="dark"] .cnx-light-band :is(input.bg-white, input.bg-\[\#F3F4F8\], select.bg-\[\#F3F4F8\], textarea.bg-\[\#F3F4F8\]) {
+  background-color: #101117;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+html[data-theme="dark"] .cnx-light-band :is(input, select, textarea):focus {
+  border-color: #6374FF;
+}
+
+html[data-theme="dark"] .cnx-light-band :is(input.focus\:bg-white, select.focus\:bg-white, textarea.focus\:bg-white):focus {
+  background-color: #151721;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-bento-popout) select option {
+  background-color: #161822;
+  color: #F5F6FA;
+}
+
+/* White/Pastel Cards, Rows, Filter Chips, Badges & Sticky Table Headers */
+html[data-theme="dark"] .cnx-light-band button.bg-\[\#0E0E10\] {
+  background-color: #F5F6FA;
+  color: #0E0E10;
+}
+
+html[data-theme="dark"] .cnx-light-band .bg-white {
+  background-color: #181A23;
+}
+
+html[data-theme="dark"] .cnx-light-band :is(button.bg-white, button.bg-\[\#F3F4F8\], button.bg-\[\#F4F4F6\]) {
+  background-color: #1D202B;
+  color: #D4D8E4;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+html[data-theme="dark"] .cnx-light-band :is(button.bg-white, button.bg-\[\#F3F4F8\], button.bg-\[\#F4F4F6\]):hover {
+  background-color: #242836;
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+html[data-theme="dark"] .cnx-light-band span.bg-\[\#F4F4F6\] {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #B6BCCB;
+}
+
+html[data-theme="dark"] .cnx-light-band .hover\:bg-white\/75:hover,
+html[data-theme="dark"] .cnx-light-band .hover\:bg-\[\#F4F4F6\]\/60:hover {
+  background-color: #1F222E;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-bento-popout) .hover\:bg-white\/60:hover,
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-bento-popout) .hover\:bg-black\/\[0\.04\]:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .cnx-light-band .bg-neutral-200 {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #767C8F;
+}
+
+html[data-theme="dark"] :is(.cnx-light-band, .cnx-clay-light) .bg-\[\#EEF0FF\] {
+  background-color: rgba(67, 83, 255, 0.16);
+  border-color: rgba(99, 116, 255, 0.30);
+  color: #A5B4FC;
+}
+
+html[data-theme="dark"] .cnx-light-band .hover\:bg-\[\#E0E4FF\]:hover {
+  background-color: rgba(67, 83, 255, 0.26);
+}
+
+html[data-theme="dark"] .cnx-light-band .bg-\[\#FFF0F6\] {
+  background-color: rgba(225, 73, 138, 0.14);
+  border-color: rgba(225, 73, 138, 0.32);
+  color: #F9A8D4;
+}
+
+html[data-theme="dark"] .cnx-light-band button.bg-\[\#4353FF\] {
+  background-color: #4353FF;
+  border-color: #6374FF;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .cnx-light-band .hover\:border-\[\#4353FF\]:hover {
+  border-color: #6374FF;
+}
+
+/* Library LeetCode Table inside Pop-Out Modal */
+html[data-theme="dark"] .cnx-bento-popout thead.bg-\[\#DFE4F0\] {
+  background-color: #161822;
+}
+
+html[data-theme="dark"] .cnx-bento-popout tr.hover\:bg-\[\#E2E7F4\]:hover {
+  background-color: rgba(255, 255, 255, 0.045);
+}
+
+
+/* ============================================================================
+   CORE TEAM SINGLE-LINE CAROUSEL CONTROLS & CADENCE PROGRESS
+   ============================================================================ */
+@keyframes cnx-carousel-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.cnx-carousel-progress-fill {
+  transform-origin: left center;
+  background: linear-gradient(90deg, #2F7CF6 0%, #4353FF 58%, #5855FF 100%);
+  animation: cnx-carousel-progress 6000ms linear forwards;
+}
+
+.cnx-team-ctrl-btn {
+  background: linear-gradient(160deg, #1B1D26 0%, #121319 100%);
+  color: #D9DCE8;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.15),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.45),
+    0 8px 18px -8px rgba(0, 0, 0, 0.65);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.cnx-team-ctrl-btn:hover:not(:disabled) {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.24);
+  transform: translate3d(0, -1px, 0);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.2),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.5),
+    0 12px 22px -8px rgba(67, 83, 255, 0.35);
+}
+
+.cnx-team-ctrl-btn:active:not(:disabled) {
+  transform: translate3d(0, 1px, 0) scale(0.96);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cnx-carousel-progress-fill {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+
+/* ============================================================================
+   ADMIN CONSOLE — SCULPTED MATTE OBSIDIAN CLAY SYSTEM
+   ============================================================================ */
+.cnx-auth-stage {
+  background-color: #090A0D;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 50% -4%, rgba(67, 83, 255, 0.075), transparent 72%),
+    radial-gradient(ellipse 55% 40% at 50% 108%, rgba(255, 255, 255, 0.025), transparent 75%);
+}
+
+.cnx-auth-grid-overlay {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse 68% 64% at 50% 45%, #000 18%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 68% 64% at 50% 45%, #000 18%, transparent 80%);
+}
+
+.cnx-auth-clay {
+  background: linear-gradient(168deg, #161820 0%, #101218 56%, #0D0E13 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -12px 26px rgba(0, 0, 0, 0.56),
+    0 34px 68px -22px rgba(0, 0, 0, 0.88);
+}
+
+.cnx-auth-prism-seam {
+  background: linear-gradient(
+    90deg,
+    transparent 6%,
+    rgba(47, 124, 246, 0.72) 28%,
+    rgba(67, 83, 255, 0.9) 52%,
+    rgba(88, 85, 255, 0.72) 74%,
+    transparent 94%
+  );
+}
+
+.cnx-auth-emblem {
+  background: linear-gradient(155deg, #1C1F2A 0%, #11131A 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.18),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.55),
+    0 12px 24px -10px rgba(0, 0, 0, 0.78);
+}
+
+.cnx-auth-well {
+  background: #0B0C10;
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.62),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.cnx-auth-input {
+  width: 100%;
+  border-radius: 14px;
+  background: #08090D;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 11px 14px;
+  font-size: 14px;
+  color: #F6F7FB;
+  outline: none;
+  box-shadow:
+    inset 0 2.5px 6px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(0, 0, 0, 0.52),
+    0 1px 0 rgba(255, 255, 255, 0.045);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cnx-auth-input::placeholder {
+  color: #55596A;
+}
+
+.cnx-auth-input:focus {
+  background: #0A0C12;
+  border-color: rgba(67, 83, 255, 0.68);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.7),
+    0 0 0 3px rgba(67, 83, 255, 0.16);
+}
+
+.cnx-auth-btn {
+  background: linear-gradient(180deg, #F8F9FD 0%, #E4E8F2 100%);
+  color: #0B0C10;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -3px 6px rgba(14, 18, 38, 0.13),
+    0 14px 28px -12px rgba(0, 0, 0, 0.85);
+  transition:
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 160ms ease;
+}
+
+.cnx-auth-btn:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+  filter: brightness(1.015);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -3px 6px rgba(14, 18, 38, 0.15),
+    0 18px 32px -12px rgba(67, 83, 255, 0.25);
+}
+
+.cnx-auth-btn:active:not(:disabled) {
+  transform: translate3d(0, 1.5px, 0) scale(0.985);
+  box-shadow:
+    inset 0 2px 4px rgba(14, 18, 38, 0.18),
+    0 6px 14px -8px rgba(0, 0, 0, 0.8);
+}
+
+.cnx-auth-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  transform: none;
+}

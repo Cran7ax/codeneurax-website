@@ -83,6 +83,7 @@ export interface Ambassador {
   cohort: string;
   initials: string;
   focus: string;
+  avatarUrl?: string;
   linkedinUrl: string;
 }
 
@@ -143,6 +144,19 @@ export interface LibraryResource {
   summary: string;
   sampleTopics: string[];
   previewSnippet: string;
+  company?: string | null;
+  difficulty?: string | null;
+  resourceUrl?: string | null;
+  coverImage?: string | null;
+}
+
+export interface BroadcastItem {
+  id: string;
+  title: string;
+  message: string;
+  severity: 'info' | 'event' | 'urgent';
+  ctaLabel?: string | null;
+  ctaUrl?: string | null;
 }
 
 export interface LeetCodeProblem {

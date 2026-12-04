@@ -1,6 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import {
+  AmbassadorStatusResult,
+  fetchAmbassadorApplicationStatus,
+  readAmbassadorReceipt,
+  saveAmbassadorReceipt,
+  submitPublicForm,
+} from '../../lib/api';
+import { AmbassadorStatusCard } from './AmbassadorStatusCard';
 import { Modal } from '../ui/Modal';
 
 interface RoleApplicationModalProps {
@@ -17,33 +25,138 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
   onClose,
 }) => {
   const { user, appliedRoles, applyForRole } = useApp();
+  const isAmbassadorRole = roleId.includes('ambassador');
+
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [college, setCollege] = useState(user.college);
   const [linkedin, setLinkedin] = useState('https://linkedin.com/in/');
   const [statement, setStatement] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusResult, setStatusResult] = useState<AmbassadorStatusResult | null>(null);
+  const [checkedEmail, setCheckedEmail] = useState('');
+  const [reapplying, setReapplying] = useState(false);
+
+  const runStatusCheck = useCallback(
+    async (targetEmail: string, id?: string, token?: string) => {
+      if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail.trim())) return;
+      setStatusLoading(true);
+      try {
+        const res = await fetchAmbassadorApplicationStatus({
+          email: targetEmail.trim(),
+          id,
+          statusToken: token,
+        });
+        setCheckedEmail(targetEmail.trim());
+        setStatusResult(res);
+      } finally {
+        setStatusLoading(false);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
-    if (open) {
-      setError('');
-      setStatement('');
-      setName(user.name);
-      setEmail(user.email);
-      setCollege(user.college);
+    if (!open) return;
+    setError('');
+    setStatement('');
+    setHoneypot('');
+    setReapplying(false);
+    setName(user.name);
+    setEmail(user.email);
+    setCollege(user.college);
+
+    if (isAmbassadorRole) {
+      const receipt = readAmbassadorReceipt();
+      if (receipt) {
+        void runStatusCheck(receipt.email, receipt.id, receipt.statusToken);
+      } else if (user.signedIn && user.email) {
+        void runStatusCheck(user.email);
+      } else {
+        setStatusResult(null);
+        setCheckedEmail('');
+      }
     }
-  }, [open, roleId, user.name, user.email, user.college]);
+  }, [open, roleId, isAmbassadorRole, user.name, user.email, user.signedIn, runStatusCheck]);
 
-  const isApplied = appliedRoles.includes(roleId);
+  const foundStatus = isAmbassadorRole && statusResult?.found ? statusResult.applicationStatus : null;
+  const showingRecordedCard =
+    isAmbassadorRole && !reapplying && Boolean(foundStatus)
+      ? true
+      : !isAmbassadorRole && appliedRoles.includes(roleId);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.includes('@') || !college.trim() || statement.trim().length < 20) {
-      setError('Complete all fields and share at least 20 characters about your work.');
+    if (submitting) return;
+    if (
+      name.trim().length < 2 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      college.trim().length < 2 ||
+      statement.trim().length < 20
+    ) {
+      setError('Complete all fields (valid email, college, and at least 20 characters about your work).');
       return;
     }
+
+    const rawPortfolio = linkedin.trim();
+    const safePortfolio =
+      !rawPortfolio || rawPortfolio === 'https://linkedin.com/in/'
+        ? null
+        : /^https:\/\//i.test(rawPortfolio)
+          ? rawPortfolio
+          : /^http:\/\//i.test(rawPortfolio)
+            ? rawPortfolio.replace(/^http:\/\//i, 'https://')
+            : null;
+
+    setSubmitting(true);
     setError('');
-    applyForRole(roleId, roleTitle);
+    try {
+      const cleanEmail = email.trim();
+      const res = await submitPublicForm({
+        submissionType: 'application',
+        type: isAmbassadorRole ? 'ambassador' : 'role',
+        target_id: roleId,
+        target_title: roleTitle,
+        applicant_name: name.trim(),
+        applicant_email: cleanEmail,
+        college: college.trim(),
+        portfolio_url: safePortfolio,
+        message: statement.trim(),
+        company_website: honeypot,
+      });
+
+      if (!res.ok && res.status !== 0) {
+        setError(res.error || 'Unable to submit application right now.');
+        return;
+      }
+
+      if (isAmbassadorRole && res.ok && res.id) {
+        saveAmbassadorReceipt({
+          id: res.id,
+          email: cleanEmail,
+          statusToken: res.statusToken,
+          submittedAt: res.submittedAt,
+        });
+        setCheckedEmail(cleanEmail);
+        setStatusResult({
+          ok: true,
+          status: res.status,
+          found: true,
+          applicationStatus: 'pending',
+          roleTitle,
+          submittedAt: res.submittedAt || new Date().toISOString(),
+        });
+        setReapplying(false);
+      }
+
+      applyForRole(roleId, roleTitle);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -54,7 +167,7 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
       title={roleTitle}
       maxWidthClass="max-w-[840px]"
       footer={
-        isApplied ? (
+        showingRecordedCard ? (
           <div className="flex justify-end">
             <button
               type="button"
@@ -76,10 +189,20 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
             <button
               type="submit"
               form="cnx-role-application-form"
-              className="cnx-clay-btn-primary inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold"
+              disabled={submitting}
+              className="cnx-clay-btn-primary inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold disabled:opacity-50"
             >
-              <span>Submit application</span>
-              <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+              {submitting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Submitting...</span>
+                </>
+              ) : (
+                <>
+                  <span>Submit application</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                </>
+              )}
             </button>
           </div>
         )
@@ -100,22 +223,76 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-8">
-          {isApplied ? (
-            <div className="h-full rounded-[18px] cnx-bento-tile p-6 flex flex-col justify-center gap-1.5">
-              <span className="text-xs font-bold text-emerald-600">Submitted</span>
-              <h4 className="text-lg font-bold text-[#0E111B]">Application recorded</h4>
-              <p className="text-xs text-neutral-600 leading-relaxed">
-                Logged for <strong className="text-[#0E111B]">{name}</strong> ({college}). Core
-                Team leads review cohorts weekly.
-              </p>
-            </div>
+        <div className="lg:col-span-8 space-y-3">
+          {isAmbassadorRole && !showingRecordedCard ? (
+            <AmbassadorStatusCard
+              statusResult={statusResult}
+              checkedEmail={checkedEmail}
+              loading={statusLoading}
+              tone="light"
+              compact
+              onRefresh={() => {
+                const receipt = readAmbassadorReceipt();
+                const target = checkedEmail || receipt?.email || email.trim();
+                if (target) {
+                  void runStatusCheck(
+                    target,
+                    target === receipt?.email ? receipt.id : undefined,
+                    target === receipt?.email ? receipt.statusToken : undefined,
+                  );
+                }
+              }}
+              onLookupEmail={(lookup) => runStatusCheck(lookup)}
+            />
+          ) : null}
+
+          {showingRecordedCard ? (
+            isAmbassadorRole ? (
+              <AmbassadorStatusCard
+                statusResult={statusResult}
+                checkedEmail={checkedEmail}
+                loading={statusLoading}
+                tone="light"
+                onRefresh={() => {
+                  const receipt = readAmbassadorReceipt();
+                  const target = checkedEmail || receipt?.email || email.trim();
+                  if (target) {
+                    void runStatusCheck(
+                      target,
+                      target === receipt?.email ? receipt.id : undefined,
+                      target === receipt?.email ? receipt.statusToken : undefined,
+                    );
+                  }
+                }}
+                onLookupEmail={(lookup) => runStatusCheck(lookup)}
+                onReapply={() => setReapplying(true)}
+              />
+            ) : (
+              <div className="h-full rounded-[18px] cnx-bento-tile p-6 flex flex-col justify-center gap-1.5">
+                <span className="text-xs font-bold text-emerald-600">Submitted</span>
+                <h4 className="text-lg font-bold text-[#0E111B]">Application recorded</h4>
+                <p className="text-xs text-neutral-600 leading-relaxed">
+                  Logged for <strong className="text-[#0E111B]">{name}</strong> ({college}). Core
+                  Team leads review cohorts weekly.
+                </p>
+              </div>
+            )
           ) : (
             <form
               id="cnx-role-application-form"
-              onSubmit={handleSubmit}
-              className="h-full rounded-[18px] cnx-bento-tile p-4 sm:p-5 space-y-3"
+              onSubmit={(e) => void handleSubmit(e)}
+              className="rounded-[18px] cnx-bento-tile p-4 sm:p-5 space-y-3"
             >
+              <input
+                type="text"
+                name="company_website"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="sr-only"
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-neutral-600 mb-1">

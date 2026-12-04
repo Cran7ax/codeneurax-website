@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useScrollLock, useSmoothScroll } from '../../context/ScrollContext';
 import { EDITORIAL_EASE } from '../ui/MotionPrimitives';
@@ -30,7 +30,14 @@ const NAV_EASE_STYLE: React.CSSProperties = {
 };
 
 export const Navbar: React.FC = () => {
-  const { user, toggleSignIn, bookmarkedIds, incomingRequests } = useApp();
+  const {
+    user,
+    toggleSignIn,
+    bookmarkedIds,
+    incomingRequests,
+    fullDarkMode,
+    toggleFullDarkMode,
+  } = useApp();
   const { scrollToTopSmooth, scrollToElement } = useSmoothScroll();
   const location = useLocation();
 
@@ -211,7 +218,7 @@ export const Navbar: React.FC = () => {
   }, [updateIndicator]);
 
   const showScrollFill = isScrolled;
-  const showMenuSolidLock = Boolean(activeMenu) || profileOpen || mobileOpen;
+  const showMenuSolidLock = Boolean(activeMenu) || mobileOpen;
   const isSolid = showScrollFill || showMenuSolidLock;
 
   const handleMenuLinkClick = (to: string) => {
@@ -527,7 +534,40 @@ export const Navbar: React.FC = () => {
                         </Link>
                       </div>
 
-                      <div className="mt-1.5 pt-1.5 border-t border-white/[0.08]">
+                      <div className="mt-1.5 pt-1.5 border-t border-white/[0.08] space-y-1">
+                        <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg">
+                          <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-200">
+                            {fullDarkMode ? (
+                              <Moon className="w-3.5 h-3.5 text-[#93C5FD]" strokeWidth={1.75} />
+                            ) : (
+                              <Sun className="w-3.5 h-3.5 text-neutral-400" strokeWidth={1.75} />
+                            )}
+                            <span>Dark mode</span>
+                          </span>
+
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={fullDarkMode}
+                            aria-label="Toggle full dark mode"
+                            onClick={toggleFullDarkMode}
+                            className={`relative inline-flex items-center w-[42px] h-[22px] rounded-full p-[2px] border transition-[background,border-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 ${
+                              fullDarkMode
+                                ? 'cnx-prism-switch-on border-white/25'
+                                : 'bg-white/[0.10] border-white/[0.12] hover:bg-white/[0.15]'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`block w-4 h-4 rounded-full transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_1px_3px_rgba(0,0,0,0.45)] ${
+                                fullDarkMode
+                                  ? 'translate-x-5 bg-white'
+                                  : 'translate-x-0 bg-neutral-300'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
                         <button
                           type="button"
                           onClick={toggleSignIn}
@@ -805,6 +845,38 @@ export const Navbar: React.FC = () => {
                       <ArrowRight className="w-4 h-4 text-neutral-500" strokeWidth={1.75} />
                     </Link>
                   </div>
+                </div>
+
+                <div className="pt-5 border-t border-white/[0.08] flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-2 text-sm font-medium text-neutral-200">
+                    {fullDarkMode ? (
+                      <Moon className="w-4 h-4 text-[#93C5FD]" strokeWidth={1.75} />
+                    ) : (
+                      <Sun className="w-4 h-4 text-neutral-400" strokeWidth={1.75} />
+                    )}
+                    <span>Dark mode</span>
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={fullDarkMode}
+                    aria-label="Toggle full dark mode"
+                    onClick={toggleFullDarkMode}
+                    className={`relative inline-flex items-center w-[42px] h-[22px] rounded-full p-[2px] border transition-[background,border-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 ${
+                      fullDarkMode
+                        ? 'cnx-prism-switch-on border-white/25'
+                        : 'bg-white/[0.10] border-white/[0.12]'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`block w-4 h-4 rounded-full transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_1px_3px_rgba(0,0,0,0.45)] ${
+                        fullDarkMode
+                          ? 'translate-x-5 bg-white'
+                          : 'translate-x-0 bg-neutral-300'
+                      }`}
+                    />
+                  </button>
                 </div>
 
                 <div className="pt-5 border-t border-white/[0.08] flex items-center justify-between gap-3">

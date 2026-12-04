@@ -130,7 +130,7 @@ export const BuddyKidPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#F3F4F8] text-[#0E0E10] min-h-screen">
+    <div className="cnx-light-page bg-[#F3F4F8] text-[#0E0E10] min-h-screen">
       {/* Clean Typographic Prism Header */}
       <section className="cnx-prism-hero text-white border-b border-white/[0.08]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-28 pb-8 sm:pt-32">
@@ -185,7 +185,7 @@ export const BuddyKidPage: React.FC = () => {
       </section>
 
       {/* Porcelain Ceramic Clay Workspace Body */}
-      <section className="py-16 sm:py-20 bg-[#F3F4F8] text-[#0E0E10]">
+      <section className="cnx-light-band py-16 sm:py-20 bg-[#F3F4F8] text-[#0E0E10]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
           {/* 1. BROWSE TEAMS — Spacious 2-Column Sculpted Clay Squad Cards */}
           {activeTab === 'browse' && (
