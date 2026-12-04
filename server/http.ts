@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ensureLocalEnvLoaded } from './env';
+import { ensureLocalEnvLoaded } from './env.js';
 
 function firstHeader(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? '';

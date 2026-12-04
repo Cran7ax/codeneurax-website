@@ -26,7 +26,13 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { AdminRequestError, AdminUserSession, adminFetch } from '../../lib/api';
+import {
+  AdminRequestError,
+  AdminUserSession,
+  adminFetch,
+  extractErrorCode,
+  extractErrorMessage,
+} from '../../lib/api';
 import {
   AdminField,
   AdminModalDialog,
@@ -222,25 +228,28 @@ async function downloadCsvWithCredentials(url: string, filename: string) {
     credentials: 'include',
   });
   if (!res.ok) {
-    const contentType = res.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) {
-      const body = (await res.json().catch(() => ({}))) as {
-        code?: string;
-        error?: string;
-        reason?: string;
-        retryAfter?: number;
-      };
-      throw new AdminRequestError(
-        body.error || `Export failed (${res.status})`,
-        res.status,
-        {
-          code: body.code || body.error,
-          reason: body.reason,
-          retryAfter: body.retryAfter,
-        },
-      );
+    const rawText = await res.text().catch(() => '');
+    let parsedBody: unknown = null;
+    if (rawText.trim()) {
+      try {
+        parsedBody = JSON.parse(rawText);
+      } catch {
+        parsedBody = rawText;
+      }
     }
-    throw new AdminRequestError(`Export failed (${res.status})`, res.status);
+    const obj =
+      parsedBody && typeof parsedBody === 'object'
+        ? (parsedBody as Record<string, unknown>)
+        : {};
+    throw new AdminRequestError(
+      extractErrorMessage(parsedBody, `Export failed (${res.status})`),
+      res.status,
+      {
+        code: extractErrorCode(parsedBody),
+        reason: typeof obj.reason === 'string' ? obj.reason : undefined,
+        retryAfter: typeof obj.retryAfter === 'number' ? obj.retryAfter : undefined,
+      },
+    );
   }
   const blob = await res.blob();
   const objectUrl = URL.createObjectURL(blob);

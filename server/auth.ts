@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { generateSessionToken, hashIpKey, hashSessionToken } from './crypto';
+import { generateSessionToken, hashIpKey, hashSessionToken } from './crypto.js';
 import {
   buildClearSessionCookie,
   buildSessionCookie,
@@ -7,8 +7,8 @@ import {
   getUserAgentSummary,
   parseCookies,
   setSecurityHeaders,
-} from './http';
-import { getSupabaseAdmin } from './supabase';
+} from './http.js';
+import { getSupabaseAdmin } from './supabase.js';
 
 export const SESSION_COOKIE_NAME = 'cnx_admin_session';
 export const SESSION_TTL_SECONDS = 8 * 60 * 60; // 8 hours

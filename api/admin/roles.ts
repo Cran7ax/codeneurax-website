@@ -1,18 +1,18 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { writeAuditLog } from '../../server/audit';
-import { requireAdmin, revokeAllUserSessions } from '../../server/auth';
-import { hashPassword, normalizeAdminName } from '../../server/crypto';
+import { writeAuditLog } from '../../server/audit.js';
+import { requireAdmin, revokeAllUserSessions } from '../../server/auth.js';
+import { hashPassword, normalizeAdminName } from '../../server/crypto.js';
 import {
   readJsonBody,
   sendMethodNotAllowed,
   validateCsrfAndOrigin,
-} from '../../server/http';
-import { getSupabaseAdmin } from '../../server/supabase';
+} from '../../server/http.js';
+import { getSupabaseAdmin } from '../../server/supabase.js';
 import {
   roleCreateSchema,
   rolePatchSchema,
   uuidSchema,
-} from '../../server/validators';
+} from '../../server/validators.js';
 
 const FIRST_LOGIN_RESET_REASON =
   'First-time sign-in: your temporary password issued by Super Admin must be replaced with a private password before accessing the dashboard.';

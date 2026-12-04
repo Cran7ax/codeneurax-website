@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { ensureLocalEnvLoaded } from './env';
+import { ensureLocalEnvLoaded } from './env.js';
 
 const SCRYPT_N = 16384;
 const SCRYPT_R = 8;

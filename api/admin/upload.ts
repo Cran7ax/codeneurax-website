@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { writeAuditLog } from '../../server/audit';
-import { requireAdmin } from '../../server/auth';
+import { writeAuditLog } from '../../server/audit.js';
+import { requireAdmin } from '../../server/auth.js';
 import {
   readJsonBody,
   sendMethodNotAllowed,
   validateCsrfAndOrigin,
-} from '../../server/http';
-import { MAX_IMAGE_BYTES, validateImageBuffer } from '../../server/imageValidation';
-import { getSupabaseAdmin, MEDIA_BUCKET } from '../../server/supabase';
-import { uploadSchema } from '../../server/validators';
+} from '../../server/http.js';
+import { MAX_IMAGE_BYTES, validateImageBuffer } from '../../server/imageValidation.js';
+import { getSupabaseAdmin, MEDIA_BUCKET } from '../../server/supabase.js';
+import { uploadSchema } from '../../server/validators.js';
 
 export const config = {
   api: {

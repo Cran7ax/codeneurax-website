@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { sendMethodNotAllowed, setSecurityHeaders } from '../../server/http';
-import { getSupabaseAdmin, hasSupabaseConfig } from '../../server/supabase';
+import { sendMethodNotAllowed, setSecurityHeaders } from '../../server/http.js';
+import { getSupabaseAdmin, hasSupabaseConfig } from '../../server/supabase.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   setSecurityHeaders(res, false);

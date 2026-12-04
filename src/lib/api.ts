@@ -315,12 +315,24 @@ export async function submitPublicForm(payload: Record<string, unknown>): Promis
       },
       body: JSON.stringify(payload),
     });
-    const data = (await res.json().catch(() => ({}))) as {
+    const rawText = await res.text().catch(() => '');
+    let parsed: unknown = null;
+    if (rawText.trim()) {
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        parsed = rawText;
+      }
+    }
+    const data = (
+      parsed && typeof parsed === 'object' ? parsed : {}
+    ) as {
       id?: string;
       status?: string;
       statusToken?: string;
       submittedAt?: string;
-      error?: string;
+      error?: unknown;
+      message?: unknown;
     };
     return {
       ok: res.ok,
@@ -329,7 +341,9 @@ export async function submitPublicForm(payload: Record<string, unknown>): Promis
       applicationStatus: data.status,
       statusToken: data.statusToken,
       submittedAt: data.submittedAt,
-      error: data.error,
+      error: res.ok
+        ? undefined
+        : extractErrorMessage(parsed ?? data, `Request failed (${res.status})`),
     };
   } catch {
     return { ok: false, status: 0, error: 'Network error' };
@@ -354,14 +368,26 @@ export async function fetchAmbassadorApplicationStatus(params: {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
-    const data = (await res.json().catch(() => ({}))) as {
+    const rawText = await res.text().catch(() => '');
+    let parsed: unknown = null;
+    if (rawText.trim()) {
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        parsed = rawText;
+      }
+    }
+    const data = (
+      parsed && typeof parsed === 'object' ? parsed : {}
+    ) as {
       found?: boolean;
       status?: PublicAmbassadorStatusValue | null;
       roleTitle?: string;
       submittedAt?: string;
       updatedAt?: string;
       retryAfter?: number;
-      error?: string;
+      error?: unknown;
+      message?: unknown;
     };
     return {
       ok: res.ok,
@@ -372,7 +398,9 @@ export async function fetchAmbassadorApplicationStatus(params: {
       submittedAt: data.submittedAt,
       updatedAt: data.updatedAt,
       retryAfter: data.retryAfter,
-      error: data.error,
+      error: res.ok
+        ? undefined
+        : extractErrorMessage(parsed ?? data, `Request failed (${res.status})`),
     };
   } catch {
     return {
@@ -388,6 +416,46 @@ export async function fetchAmbassadorApplicationStatus(params: {
 // ----------------------------------------------------------------------------
 // Hardened Admin API Client (Cookie Sessions + CSRF Header)
 // ----------------------------------------------------------------------------
+
+export function extractErrorMessage(body: unknown, fallback: string): string {
+  if (typeof body === 'string') {
+    const trimmed = body.trim();
+    if (trimmed && !trimmed.startsWith('<')) return trimmed.slice(0, 240);
+    return fallback;
+  }
+  if (body && typeof body === 'object') {
+    const obj = body as Record<string, unknown>;
+    if (typeof obj.error === 'string' && obj.error.trim()) {
+      return obj.error.trim();
+    }
+    if (obj.error && typeof obj.error === 'object') {
+      const nested = extractErrorMessage(obj.error, '');
+      if (nested) return nested;
+    }
+    if (typeof obj.message === 'string' && obj.message.trim()) {
+      return obj.message.trim();
+    }
+    if (typeof obj.reason === 'string' && obj.reason.trim()) {
+      return obj.reason.trim();
+    }
+    if (typeof obj.code === 'string' && obj.code.trim()) {
+      return `${fallback} (${obj.code.trim()})`;
+    }
+  }
+  return fallback;
+}
+
+export function extractErrorCode(body: unknown): string | undefined {
+  if (!body || typeof body !== 'object') return undefined;
+  const obj = body as Record<string, unknown>;
+  if (typeof obj.code === 'string' && obj.code.trim()) return obj.code.trim();
+  if (obj.error && typeof obj.error === 'object') {
+    const nestedCode = (obj.error as Record<string, unknown>).code;
+    if (typeof nestedCode === 'string' && nestedCode.trim()) return nestedCode.trim();
+  }
+  if (typeof obj.error === 'string' && obj.error.trim()) return obj.error.trim();
+  return undefined;
+}
 
 export class AdminRequestError extends Error {
   status: number;
@@ -438,33 +506,37 @@ export async function adminFetch<T>(url: string, init: RequestInit = {}): Promis
   });
 
   const contentType = res.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) {
-    if (!res.ok) {
-      throw new AdminRequestError(`Request failed (${res.status})`, res.status);
+  const rawText = await res.text().catch(() => '');
+  let parsedBody: unknown = null;
+  if (rawText.trim()) {
+    try {
+      parsedBody = JSON.parse(rawText);
+    } catch {
+      parsedBody = rawText;
     }
+  }
+
+  if (!res.ok) {
+    const fallback = `Request failed (${res.status})`;
+    const bodyObj =
+      parsedBody && typeof parsedBody === 'object'
+        ? (parsedBody as Record<string, unknown>)
+        : {};
+    throw new AdminRequestError(extractErrorMessage(parsedBody, fallback), res.status, {
+      code: extractErrorCode(parsedBody),
+      reason: typeof bodyObj.reason === 'string' ? bodyObj.reason : undefined,
+      retryAfter: typeof bodyObj.retryAfter === 'number' ? bodyObj.retryAfter : undefined,
+    });
+  }
+
+  if (
+    !contentType.includes('application/json') &&
+    (parsedBody === null || typeof parsedBody === 'string')
+  ) {
     return undefined as T;
   }
 
-  const body = (await res.json()) as {
-    code?: string;
-    error?: string;
-    reason?: string;
-    retryAfter?: number;
-  };
-
-  if (!res.ok) {
-    throw new AdminRequestError(
-      body.error || `Request failed (${res.status})`,
-      res.status,
-      {
-        code: body.code || body.error,
-        reason: body.reason,
-        retryAfter: body.retryAfter,
-      },
-    );
-  }
-
-  return body as T;
+  return (parsedBody ?? {}) as T;
 }
 
 export async function uploadAdminImage(

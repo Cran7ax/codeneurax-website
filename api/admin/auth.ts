@@ -1,19 +1,19 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { writeAuditLog } from '../../server/audit';
+import { writeAuditLog } from '../../server/audit.js';
 import {
   createAdminSession,
   requireAdmin,
   revokeAllUserSessions,
   revokeSessionById,
   SESSION_COOKIE_NAME,
-} from '../../server/auth';
+} from '../../server/auth.js';
 import {
   DUMMY_PASSWORD_HASH,
   hashIpKey,
   hashPassword,
   normalizeAdminName,
   verifyPassword,
-} from '../../server/crypto';
+} from '../../server/crypto.js';
 import {
   buildClearSessionCookie,
   getClientIp,
@@ -22,10 +22,10 @@ import {
   sendMethodNotAllowed,
   setSecurityHeaders,
   validateCsrfAndOrigin,
-} from '../../server/http';
-import { checkRateLimit, clearAttempts, recordAttempt } from '../../server/rateLimit';
-import { getSupabaseAdmin, hasSupabaseConfig } from '../../server/supabase';
-import { authPostSchema } from '../../server/validators';
+} from '../../server/http.js';
+import { checkRateLimit, clearAttempts, recordAttempt } from '../../server/rateLimit.js';
+import { getSupabaseAdmin, hasSupabaseConfig } from '../../server/supabase.js';
+import { authPostSchema } from '../../server/validators.js';
 
 interface AdminAuthRow {
   id: string;

@@ -3,20 +3,20 @@ import {
   hashIpKey,
   signAmbassadorReceiptToken,
   verifyAmbassadorReceiptToken,
-} from '../../server/crypto';
+} from '../../server/crypto.js';
 import {
   getClientIp,
   readJsonBody,
   sendMethodNotAllowed,
   setSecurityHeaders,
   validateCsrfAndOrigin,
-} from '../../server/http';
-import { checkRateLimit, recordAttempt } from '../../server/rateLimit';
-import { getSupabaseAdmin, hasSupabaseConfig } from '../../server/supabase';
+} from '../../server/http.js';
+import { checkRateLimit, recordAttempt } from '../../server/rateLimit.js';
+import { getSupabaseAdmin, hasSupabaseConfig } from '../../server/supabase.js';
 import {
   ambassadorStatusQuerySchema,
   publicSubmitSchema,
-} from '../../server/validators';
+} from '../../server/validators.js';
 
 type PublicAmbassadorStatus = 'pending' | 'under_review' | 'accepted' | 'rejected';
 

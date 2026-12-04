@@ -1,14 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { writeAuditLog } from '../../server/audit';
-import { requireAdmin } from '../../server/auth';
+import { writeAuditLog } from '../../server/audit.js';
+import { requireAdmin } from '../../server/auth.js';
 import {
   csvEscape,
   readJsonBody,
   sendMethodNotAllowed,
   validateCsrfAndOrigin,
-} from '../../server/http';
-import { getSupabaseAdmin } from '../../server/supabase';
-import { submissionUpdateSchema, uuidSchema } from '../../server/validators';
+} from '../../server/http.js';
+import { getSupabaseAdmin } from '../../server/supabase.js';
+import { submissionUpdateSchema, uuidSchema } from '../../server/validators.js';
 
 function getQueryParam(req: VercelRequest, key: string): string {
   const val = req.query[key];

@@ -1,13 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { writeAuditLog } from '../../server/audit';
-import { requireAdmin } from '../../server/auth';
+import { writeAuditLog } from '../../server/audit.js';
+import { requireAdmin } from '../../server/auth.js';
 import {
   readJsonBody,
   sendMethodNotAllowed,
   validateCsrfAndOrigin,
-} from '../../server/http';
-import { getSupabaseAdmin, MEDIA_BUCKET } from '../../server/supabase';
+} from '../../server/http.js';
+import { getSupabaseAdmin, MEDIA_BUCKET } from '../../server/supabase.js';
 import {
   ambassadorPayloadSchema,
   broadcastPayloadSchema,
@@ -18,7 +18,7 @@ import {
   opportunityPayloadSchema,
   teamPayloadSchema,
   uuidSchema,
-} from '../../server/validators';
+} from '../../server/validators.js';
 
 interface ResourceConfig {
   table: string;
