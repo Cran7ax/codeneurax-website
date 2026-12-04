@@ -15,8 +15,8 @@ export const ServicesPage: React.FC = () => {
 
   const [clientName, setClientName] = useState('');
   const [clientEmail, setClientEmail] = useState('');
-  const [projectScope, setProjectScope] = useState('AI & Automation');
-  const [preferredDate, setPreferredDate] = useState('2026-12-05');
+  const [projectScope, setProjectScope] = useState(SERVICE_OFFERINGS[0]?.title || 'Web Engineering');
+  const [preferredDate, setPreferredDate] = useState('');
   const [brief, setBrief] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [booked, setBooked] = useState(false);
@@ -63,7 +63,7 @@ export const ServicesPage: React.FC = () => {
       setBooked(true);
       pushToast({
         title: 'Consultation scheduled',
-        description: `Architecture call requested for ${preferredDate} (${projectScope}).`,
+        description: `Architecture call requested for ${preferredDate || 'next available slot'} (${projectScope}).`,
         variant: 'success',
       });
     } finally {
@@ -369,7 +369,7 @@ export const ServicesPage: React.FC = () => {
                 <h4 className="text-lg font-bold text-[#0E111B]">Consultation scheduled</h4>
                 <p className="text-xs text-neutral-600 leading-relaxed">
                   Scoping invite for <strong className="text-[#0E111B]">{projectScope}</strong> (
-                  {preferredDate}) queued to {clientEmail}.
+                  {preferredDate || 'next available slot'}) queued to {clientEmail}.
                 </p>
               </div>
             ) : (

@@ -176,18 +176,21 @@ const CircularPhotoMosaic: React.FC<{ items: PhotoBubble[] }> = React.memo(({ it
 });
 
 export const HomePage: React.FC = () => {
-  const { user, pushToast, squads } = useApp();
+  const { user, isSignedIn, pushToast, squads } = useApp();
   const { teamMembers } = useContent();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
-  const [ambassadorModalOpen, setAmbassadorModalOpen] = useState(false);
+  const [roleModalTarget, setRoleModalTarget] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const [ambStatus, setAmbStatus] = useState<AmbassadorStatusResult | null>(null);
 
   useEffect(() => {
-    if (ambassadorModalOpen) return;
+    if (roleModalTarget) return;
     let active = true;
     const receipt = readAmbassadorReceipt();
-    const targetEmail = receipt?.email || (user.signedIn ? user.email : '');
+    const targetEmail = receipt?.email || (isSignedIn && user ? user.email : '');
     if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail.trim())) {
       return;
     }
@@ -201,7 +204,7 @@ export const HomePage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [ambassadorModalOpen, user.signedIn, user.email]);
+  }, [roleModalTarget, isSignedIn, user]);
 
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
@@ -736,6 +739,33 @@ export const HomePage: React.FC = () => {
           <RevealBlock>
             <CoreTeamCarousel members={teamMembers} />
           </RevealBlock>
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-6">
+            <p className="text-xs sm:text-sm text-neutral-400">
+              Want to organize summits, developer clinics, or ship products with the Core Team?
+            </p>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() =>
+                  setRoleModalTarget({
+                    id: 'role-core-team-general',
+                    title: 'CodeNeuraX Core Team',
+                  })
+                }
+                className="cnx-clay-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold"
+              >
+                <span>Apply for Core Team</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.85} />
+              </button>
+              <Link
+                to="/work-with-us"
+                className="text-xs font-semibold text-neutral-300 hover:text-white underline underline-offset-4 transition-colors"
+              >
+                Explore open roles
+              </Link>
+            </div>
+          </div>
         </div>
 
         {/* 6. SCULPTED CERAMIC WHITE EDITORIAL SPREAD (Campus Ambassador) */}
@@ -753,7 +783,12 @@ export const HomePage: React.FC = () => {
                 {ambStatus?.found && ambStatus.applicationStatus ? (
                   <button
                     type="button"
-                    onClick={() => setAmbassadorModalOpen(true)}
+                    onClick={() =>
+                      setRoleModalTarget({
+                        id: 'role-campus-ambassador-2027',
+                        title: 'CodeNeuraX Campus Ambassador 2027',
+                      })
+                    }
                     className={`mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition ${
                       ambStatus.applicationStatus === 'accepted'
                         ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-800'
@@ -779,14 +814,24 @@ export const HomePage: React.FC = () => {
               <div className="mt-10 flex flex-wrap items-center gap-5 sm:gap-6">
                 <button
                   type="button"
-                  onClick={() => setAmbassadorModalOpen(true)}
+                  onClick={() =>
+                    setRoleModalTarget({
+                      id: 'role-campus-ambassador-2027',
+                      title: 'CodeNeuraX Campus Ambassador 2027',
+                    })
+                  }
                   className="cnx-clay-btn-dark px-6 py-3 rounded-xl text-sm font-semibold"
                 >
                   {ambStatus?.found && ambStatus.applicationStatus ? 'View Application' : 'Apply Now'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAmbassadorModalOpen(true)}
+                  onClick={() =>
+                    setRoleModalTarget({
+                      id: 'role-campus-ambassador-2027',
+                      title: 'CodeNeuraX Campus Ambassador 2027',
+                    })
+                  }
                   className="text-sm font-semibold text-neutral-700 hover:text-[#4353FF] transition-colors"
                 >
                   Check status
@@ -935,7 +980,7 @@ export const HomePage: React.FC = () => {
                         type="text"
                         value={contactName}
                         onChange={(e) => setContactName(e.target.value)}
-                        placeholder="Dinesh Yadav"
+                        placeholder="Full name"
                         className="w-full bg-transparent border-0 border-b border-black/15 focus:border-[#0E0E10] rounded-none px-0 py-3.5 text-[15px] text-[#0E0E10] placeholder:text-black/35 transition-colors outline-none"
                       />
                     </div>
@@ -1013,10 +1058,10 @@ export const HomePage: React.FC = () => {
 
       <WhatsAppJoinModal open={whatsAppOpen} onClose={() => setWhatsAppOpen(false)} />
       <RoleApplicationModal
-        open={ambassadorModalOpen}
-        roleId="role-campus-ambassador-2027"
-        roleTitle="CodeNeuraX Campus Ambassador 2027"
-        onClose={() => setAmbassadorModalOpen(false)}
+        open={Boolean(roleModalTarget)}
+        roleId={roleModalTarget?.id || 'role-campus-ambassador-2027'}
+        roleTitle={roleModalTarget?.title || 'CodeNeuraX Campus Ambassador 2027'}
+        onClose={() => setRoleModalTarget(null)}
       />
     </div>
   );

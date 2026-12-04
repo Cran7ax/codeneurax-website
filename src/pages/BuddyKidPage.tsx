@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Copy, KeyRound, Plus, Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BUDDYKID_SKILL_OPTIONS } from '../data/buddykid';
@@ -12,7 +13,8 @@ type BuddyKidTab = 'browse' | 'code' | 'create' | 'manage';
 export const BuddyKidPage: React.FC = () => {
   const {
     user,
-    toggleSignIn,
+    isSignedIn,
+    signOut,
     squads,
     incomingRequests,
     outgoingRequests,
@@ -43,7 +45,7 @@ export const BuddyKidPage: React.FC = () => {
   const [newMaxSize, setNewMaxSize] = useState(4);
   const [newSkills, setNewSkills] = useState<string[]>(['React', 'Machine Learning']);
   const [newLookingFor, setNewLookingFor] = useState('');
-  const [newCollege, setNewCollege] = useState(user.college);
+  const [newCollege, setNewCollege] = useState('');
   const [newMode, setNewMode] = useState<'Hybrid' | 'Offline' | 'Online'>('Hybrid');
   const [newDescription, setNewDescription] = useState('');
   const [createdSquad, setCreatedSquad] = useState<Squad | null>(null);
@@ -68,13 +70,13 @@ export const BuddyKidPage: React.FC = () => {
   }, [squads, searchQuery, skillFilter]);
 
   const mySquads = useMemo(
-    () => squads.filter((s) => s.createdByMe || s.leader === user.name),
-    [squads, user.name],
+    () => squads.filter((s) => s.createdByMe || (user ? s.leader === user.name : false)),
+    [squads, user],
   );
 
   const toggleCreateSkill = (skill: string) => {
     setNewSkills((prev) =>
-      prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill],
+      prev.includes(skill) ? prev.filter((s) => s.toLowerCase() !== skill.toLowerCase()) : [...prev, skill],
     );
   };
 
@@ -86,10 +88,10 @@ export const BuddyKidPage: React.FC = () => {
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user.signedIn) {
+    if (!isSignedIn || !user) {
       pushToast({
         title: 'Sign in required',
-        description: 'Activate your Dev Parmar session before creating a squad.',
+        description: 'Continue with Google before creating a squad.',
         variant: 'warning',
       });
       return;
@@ -146,7 +148,7 @@ export const BuddyKidPage: React.FC = () => {
 
             <div className="flex items-center gap-4 text-xs text-neutral-300 shrink-0 self-start md:self-end">
               <span>
-                {user.signedIn ? (
+                {isSignedIn && user ? (
                   <>
                     Signed in as <strong className="text-white">{user.name}</strong>
                   </>
@@ -154,13 +156,23 @@ export const BuddyKidPage: React.FC = () => {
                   'Guest session'
                 )}
               </span>
-              <button
-                type="button"
-                onClick={toggleSignIn}
-                className="underline underline-offset-4 text-neutral-300 hover:text-white transition-colors font-medium"
-              >
-                {user.signedIn ? 'Switch' : 'Sign in'}
-              </button>
+              {isSignedIn && user ? (
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="underline underline-offset-4 text-neutral-300 hover:text-white transition-colors font-medium"
+                >
+                  Sign out
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  state={{ from: '/buddykid' }}
+                  className="underline underline-offset-4 text-neutral-300 hover:text-white transition-colors font-medium"
+                >
+                  Sign in
+                </Link>
+              )}
             </div>
           </HeroMount>
 
@@ -235,7 +247,7 @@ export const BuddyKidPage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   {filteredSquads.map((squad, idx) => {
                     const outReq = getOutgoingStatus(squad.id);
-                    const isMine = squad.createdByMe || squad.leader === user.name;
+                    const isMine = squad.createdByMe || (user ? squad.leader === user.name : false);
                     const isFull = squad.currentSize >= squad.maxSize;
 
                     return (
@@ -772,7 +784,7 @@ export const BuddyKidPage: React.FC = () => {
                 type="button"
                 disabled={
                   selectedSquad.createdByMe ||
-                  selectedSquad.leader === user.name ||
+                  (user ? selectedSquad.leader === user.name : false) ||
                   selectedSquad.currentSize >= selectedSquad.maxSize
                 }
                 onClick={() => {
@@ -816,7 +828,7 @@ export const BuddyKidPage: React.FC = () => {
                 </p>
               </div>
 
-              {!selectedSquad.createdByMe && selectedSquad.leader !== user.name ? (
+              {!selectedSquad.createdByMe && !(user && selectedSquad.leader === user.name) ? (
                 <div className="flex-1 rounded-[18px] cnx-bento-tile p-4 space-y-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-neutral-600 mb-1">

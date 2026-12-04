@@ -8,9 +8,14 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import type { AmbassadorStatusResult, PublicAmbassadorStatusValue } from '../../lib/api';
+import type {
+  AmbassadorStatusResult,
+  ApplicationTrack,
+  PublicAmbassadorStatusValue,
+} from '../../lib/api';
 
 interface AmbassadorStatusCardProps {
+  track?: ApplicationTrack;
   statusResult: AmbassadorStatusResult | null;
   checkedEmail: string;
   loading: boolean;
@@ -22,62 +27,60 @@ interface AmbassadorStatusCardProps {
   onOpenModal?: () => void;
 }
 
-const STATUS_META: Record<
-  PublicAmbassadorStatusValue,
-  {
-    label: string;
-    headline: string;
-    description: string;
-    badgeLight: string;
-    badgeDark: string;
-    Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+function getStatusMeta(
+  status: PublicAmbassadorStatusValue,
+  trackLabel: string,
+): {
+  label: string;
+  headline: string;
+  description: string;
+  badgeLight: string;
+  badgeDark: string;
+  Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+} {
+  if (status === 'under_review') {
+    return {
+      label: 'Under Review',
+      headline: `Your ${trackLabel} application is currently being evaluated`,
+      description:
+        'A reviewer has picked up your profile and resume for shortlist assessment.',
+      badgeLight: 'bg-[#EEF0FF] text-[#3546E0] border-[#4353FF]/30',
+      badgeDark: 'bg-[#4353FF]/20 text-[#A5B4FC] border-[#4353FF]/40',
+      Icon: Sparkles,
+    };
   }
-> = {
-  pending: {
+  if (status === 'accepted') {
+    return {
+      label: 'Accepted',
+      headline: `Accepted — Welcome to the CodeNeuraX ${trackLabel}!`,
+      description:
+        `Your ${trackLabel} application has been approved. Check your inbox for onboarding details and team channels.`,
+      badgeLight: 'bg-emerald-500/14 text-emerald-800 border-emerald-500/35',
+      badgeDark: 'bg-emerald-500/18 text-emerald-300 border-emerald-400/35',
+      Icon: CheckCircle2,
+    };
+  }
+  if (status === 'rejected') {
+    return {
+      label: 'Not Selected',
+      headline: 'Application Not Selected',
+      description:
+        'We were unable to include your application in this cycle. You are welcome to reapply with updated projects or experience.',
+      badgeLight: 'bg-rose-500/12 text-rose-800 border-rose-500/30',
+      badgeDark: 'bg-rose-500/15 text-rose-300 border-rose-400/30',
+      Icon: XCircle,
+    };
+  }
+  return {
     label: 'Pending Review',
-    headline: 'Your Campus Ambassador application is in queue',
+    headline: `Your ${trackLabel} application is in queue`,
     description:
-      'Thank you for applying. The CodeNeuraX Core Team reviews new cohort nominations weekly.',
-    badgeLight:
-      'bg-amber-500/12 text-amber-800 border-amber-500/30',
-    badgeDark:
-      'bg-amber-500/15 text-amber-300 border-amber-400/30',
+      'Thank you for applying. The CodeNeuraX Core Team reviews new nominations weekly.',
+    badgeLight: 'bg-amber-500/12 text-amber-800 border-amber-500/30',
+    badgeDark: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
     Icon: Clock,
-  },
-  under_review: {
-    label: 'Under Review',
-    headline: 'Your application is currently being evaluated',
-    description:
-      'A Core Team reviewer has picked up your profile for shortlist assessment.',
-    badgeLight:
-      'bg-[#EEF0FF] text-[#3546E0] border-[#4353FF]/30',
-    badgeDark:
-      'bg-[#4353FF]/20 text-[#A5B4FC] border-[#4353FF]/40',
-    Icon: Sparkles,
-  },
-  accepted: {
-    label: 'Accepted',
-    headline: 'Accepted — Welcome to the CodeNeuraX Campus Ambassador team!',
-    description:
-      'Your campus chapter nomination has been approved. Check your inbox for onboarding and cohort channels.',
-    badgeLight:
-      'bg-emerald-500/14 text-emerald-800 border-emerald-500/35',
-    badgeDark:
-      'bg-emerald-500/18 text-emerald-300 border-emerald-400/35',
-    Icon: CheckCircle2,
-  },
-  rejected: {
-    label: 'Not Selected',
-    headline: 'Application Not Selected',
-    description:
-      'We were unable to include your application in this cohort cycle. You are welcome to reapply with updated projects or campus initiatives.',
-    badgeLight:
-      'bg-rose-500/12 text-rose-800 border-rose-500/30',
-    badgeDark:
-      'bg-rose-500/15 text-rose-300 border-rose-400/30',
-    Icon: XCircle,
-  },
-};
+  };
+}
 
 function formatStatusDate(iso?: string): string {
   if (!iso) return '';
@@ -91,6 +94,7 @@ function formatStatusDate(iso?: string): string {
 }
 
 export const AmbassadorStatusCard: React.FC<AmbassadorStatusCardProps> = ({
+  track = 'ambassador',
   statusResult,
   checkedEmail,
   loading,
@@ -105,9 +109,10 @@ export const AmbassadorStatusCard: React.FC<AmbassadorStatusCardProps> = ({
   const [emailDraft, setEmailDraft] = useState(checkedEmail || '');
   const [inputError, setInputError] = useState<string | null>(null);
 
+  const trackLabel = track === 'core-team' ? 'Core Team' : 'Campus Ambassador';
   const isDark = tone === 'dark';
   const foundStatus = statusResult?.found ? statusResult.applicationStatus : null;
-  const meta = foundStatus ? STATUS_META[foundStatus] : null;
+  const meta = foundStatus ? getStatusMeta(foundStatus, trackLabel) : null;
   const StatusIcon = meta?.Icon;
 
   const handleLookupSubmit = async (e: React.FormEvent) => {
@@ -136,7 +141,7 @@ export const AmbassadorStatusCard: React.FC<AmbassadorStatusCardProps> = ({
       {loading && !foundStatus ? (
         <div className="flex items-center gap-2.5 text-xs font-medium py-1">
           <Loader2 className={`w-4 h-4 animate-spin ${isDark ? 'text-[#60A5FA]' : 'text-[#4353FF]'}`} />
-          <span className={mutedText}>Checking latest Campus Ambassador application status...</span>
+          <span className={mutedText}>Checking latest {trackLabel} application status...</span>
         </div>
       ) : foundStatus && meta && StatusIcon ? (
         <div className="space-y-3">
@@ -223,8 +228,8 @@ export const AmbassadorStatusCard: React.FC<AmbassadorStatusCardProps> = ({
               {statusResult?.error
                 ? statusResult.error
                 : statusResult?.ok && !statusResult.found && checkedEmail
-                  ? `No Campus Ambassador application found for ${checkedEmail}.`
-                  : 'Already applied as a Campus Ambassador?'}
+                  ? `No ${trackLabel} application found for ${checkedEmail}.`
+                  : `Already applied ${track === 'core-team' ? 'for Core Team' : 'as a Campus Ambassador'}?`}
             </p>
             <p className={`text-[11px] ${mutedText}`}>
               Check whether your nomination is Pending, Under Review, Accepted, or Not Selected.

@@ -1,15 +1,29 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, FileText, Loader2, Upload, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
   AmbassadorStatusResult,
-  fetchAmbassadorApplicationStatus,
-  readAmbassadorReceipt,
-  saveAmbassadorReceipt,
+  ApplicationTrack,
+  fetchApplicationStatus,
+  readApplicationReceipt,
+  saveApplicationReceipt,
   submitPublicForm,
 } from '../../lib/api';
 import { AmbassadorStatusCard } from './AmbassadorStatusCard';
 import { Modal } from '../ui/Modal';
+
+const MAX_RESUME_BYTES = Math.floor(2.5 * 1024 * 1024);
+
+interface SelectedResume {
+  fileName: string;
+  sizeBytes: number;
+  dataBase64: string;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 interface RoleApplicationModalProps {
   open: boolean;
@@ -24,14 +38,17 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
   roleTitle,
   onClose,
 }) => {
-  const { user, appliedRoles, applyForRole } = useApp();
+  const { user, isSignedIn, applyForRole } = useApp();
   const isAmbassadorRole = roleId.includes('ambassador');
+  const track: ApplicationTrack = isAmbassadorRole ? 'ambassador' : 'core-team';
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [name, setName] = useState(user.name);
-  const [email, setEmail] = useState(user.email);
-  const [college, setCollege] = useState(user.college);
-  const [linkedin, setLinkedin] = useState('https://linkedin.com/in/');
+  const [name, setName] = useState(isSignedIn && user ? user.name : '');
+  const [email, setEmail] = useState(isSignedIn && user ? user.email : '');
+  const [college, setCollege] = useState('');
+  const [linkedin, setLinkedin] = useState('');
   const [statement, setStatement] = useState('');
+  const [resume, setResume] = useState<SelectedResume | null>(null);
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -46,7 +63,8 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
       if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail.trim())) return;
       setStatusLoading(true);
       try {
-        const res = await fetchAmbassadorApplicationStatus({
+        const res = await fetchApplicationStatus({
+          track,
           email: targetEmail.trim(),
           id,
           statusToken: token,
@@ -57,37 +75,70 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
         setStatusLoading(false);
       }
     },
-    [],
+    [track],
   );
 
   useEffect(() => {
     if (!open) return;
     setError('');
     setStatement('');
+    setResume(null);
     setHoneypot('');
     setReapplying(false);
-    setName(user.name);
-    setEmail(user.email);
-    setCollege(user.college);
+    setName(isSignedIn && user ? user.name : '');
+    setEmail(isSignedIn && user ? user.email : '');
+    setCollege('');
+    setLinkedin('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
 
-    if (isAmbassadorRole) {
-      const receipt = readAmbassadorReceipt();
-      if (receipt) {
-        void runStatusCheck(receipt.email, receipt.id, receipt.statusToken);
-      } else if (user.signedIn && user.email) {
-        void runStatusCheck(user.email);
-      } else {
-        setStatusResult(null);
-        setCheckedEmail('');
-      }
+    const receipt = readApplicationReceipt(track);
+    if (receipt) {
+      void runStatusCheck(receipt.email, receipt.id, receipt.statusToken);
+    } else if (isSignedIn && user?.email) {
+      void runStatusCheck(user.email);
+    } else {
+      setStatusResult(null);
+      setCheckedEmail('');
     }
-  }, [open, roleId, isAmbassadorRole, user.name, user.email, user.signedIn, runStatusCheck]);
+  }, [open, roleId, track, isSignedIn, user, runStatusCheck]);
 
-  const foundStatus = isAmbassadorRole && statusResult?.found ? statusResult.applicationStatus : null;
-  const showingRecordedCard =
-    isAmbassadorRole && !reapplying && Boolean(foundStatus)
-      ? true
-      : !isAmbassadorRole && appliedRoles.includes(roleId);
+  const foundStatus = statusResult?.found ? statusResult.applicationStatus : null;
+  const showingRecordedCard = !reapplying && Boolean(foundStatus);
+
+  const handleResumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+
+    const isPdf =
+      file.type === 'application/pdf' || file.name.trim().toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      setError('Only PDF resumes (.pdf) are supported.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > MAX_RESUME_BYTES) {
+      setError('Resume PDF exceeds the 2.5 MB limit.');
+      e.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setResume({
+          fileName: file.name,
+          sizeBytes: file.size,
+          dataBase64: reader.result,
+        });
+      } else {
+        setError('Unable to read PDF file.');
+      }
+    };
+    reader.onerror = () => setError('Unable to read PDF file.');
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,13 +155,13 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
 
     const rawPortfolio = linkedin.trim();
     const safePortfolio =
-      !rawPortfolio || rawPortfolio === 'https://linkedin.com/in/'
+      !rawPortfolio
         ? null
         : /^https:\/\//i.test(rawPortfolio)
           ? rawPortfolio
           : /^http:\/\//i.test(rawPortfolio)
             ? rawPortfolio.replace(/^http:\/\//i, 'https://')
-            : null;
+            : `https://${rawPortfolio}`;
 
     setSubmitting(true);
     setError('');
@@ -126,6 +177,9 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
         college: college.trim(),
         portfolio_url: safePortfolio,
         message: statement.trim(),
+        resume: resume
+          ? { fileName: resume.fileName, dataBase64: resume.dataBase64 }
+          : undefined,
         company_website: honeypot,
       });
 
@@ -134,8 +188,8 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
         return;
       }
 
-      if (isAmbassadorRole && res.ok && res.id) {
-        saveAmbassadorReceipt({
+      if (res.ok && res.id) {
+        saveApplicationReceipt(track, {
           id: res.id,
           email: cleanEmail,
           statusToken: res.statusToken,
@@ -224,15 +278,16 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
         </div>
 
         <div className="lg:col-span-8 space-y-3">
-          {isAmbassadorRole && !showingRecordedCard ? (
+          {!showingRecordedCard ? (
             <AmbassadorStatusCard
+              track={track}
               statusResult={statusResult}
               checkedEmail={checkedEmail}
               loading={statusLoading}
               tone="light"
               compact
               onRefresh={() => {
-                const receipt = readAmbassadorReceipt();
+                const receipt = readApplicationReceipt(track);
                 const target = checkedEmail || receipt?.email || email.trim();
                 if (target) {
                   void runStatusCheck(
@@ -247,36 +302,26 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
           ) : null}
 
           {showingRecordedCard ? (
-            isAmbassadorRole ? (
-              <AmbassadorStatusCard
-                statusResult={statusResult}
-                checkedEmail={checkedEmail}
-                loading={statusLoading}
-                tone="light"
-                onRefresh={() => {
-                  const receipt = readAmbassadorReceipt();
-                  const target = checkedEmail || receipt?.email || email.trim();
-                  if (target) {
-                    void runStatusCheck(
-                      target,
-                      target === receipt?.email ? receipt.id : undefined,
-                      target === receipt?.email ? receipt.statusToken : undefined,
-                    );
-                  }
-                }}
-                onLookupEmail={(lookup) => runStatusCheck(lookup)}
-                onReapply={() => setReapplying(true)}
-              />
-            ) : (
-              <div className="h-full rounded-[18px] cnx-bento-tile p-6 flex flex-col justify-center gap-1.5">
-                <span className="text-xs font-bold text-emerald-600">Submitted</span>
-                <h4 className="text-lg font-bold text-[#0E111B]">Application recorded</h4>
-                <p className="text-xs text-neutral-600 leading-relaxed">
-                  Logged for <strong className="text-[#0E111B]">{name}</strong> ({college}). Core
-                  Team leads review cohorts weekly.
-                </p>
-              </div>
-            )
+            <AmbassadorStatusCard
+              track={track}
+              statusResult={statusResult}
+              checkedEmail={checkedEmail}
+              loading={statusLoading}
+              tone="light"
+              onRefresh={() => {
+                const receipt = readApplicationReceipt(track);
+                const target = checkedEmail || receipt?.email || email.trim();
+                if (target) {
+                  void runStatusCheck(
+                    target,
+                    target === receipt?.email ? receipt.id : undefined,
+                    target === receipt?.email ? receipt.statusToken : undefined,
+                  );
+                }
+              }}
+              onLookupEmail={(lookup) => runStatusCheck(lookup)}
+              onReapply={() => setReapplying(true)}
+            />
           ) : (
             <form
               id="cnx-role-application-form"
@@ -302,6 +347,7 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    placeholder="Full name"
                     className="cnx-bento-input"
                   />
                 </div>
@@ -313,6 +359,7 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@college.edu"
                     className="cnx-bento-input"
                   />
                 </div>
@@ -327,6 +374,7 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
                     type="text"
                     value={college}
                     onChange={(e) => setCollege(e.target.value)}
+                    placeholder="College / University & branch"
                     className="cnx-bento-input"
                   />
                 </div>
@@ -338,9 +386,59 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
                     type="url"
                     value={linkedin}
                     onChange={(e) => setLinkedin(e.target.value)}
+                    placeholder="https://linkedin.com/in/..."
                     className="cnx-bento-input"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-neutral-600 mb-1">
+                  Resume (PDF, max 2.5 MB · optional)
+                </label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  onChange={handleResumeChange}
+                  className="sr-only"
+                  id="cnx-role-resume-input"
+                />
+                {resume ? (
+                  <div className="flex items-center justify-between gap-3 rounded-xl cnx-bento-well px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText className="w-4 h-4 text-[#4353FF] shrink-0" strokeWidth={1.8} />
+                      <span className="truncate font-semibold text-[#0E111B]">
+                        {resume.fileName}
+                      </span>
+                      <span className="text-[11px] text-neutral-500 shrink-0">
+                        ({formatFileSize(resume.sizeBytes)})
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResume(null);
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                      aria-label="Remove resume PDF"
+                      className="rounded-lg p-1 text-neutral-500 hover:text-rose-600 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" strokeWidth={2} />
+                    </button>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="cnx-role-resume-input"
+                    className="flex cursor-pointer items-center justify-between gap-3 rounded-xl cnx-bento-well px-3.5 py-2.5 text-xs text-neutral-600 hover:border-[#4353FF]/45 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <Upload className="w-3.5 h-3.5 text-[#4353FF]" strokeWidth={1.85} />
+                      Upload PDF resume
+                    </span>
+                    <span className="text-[11px] text-neutral-500">.pdf up to 2.5 MB</span>
+                  </label>
+                )}
               </div>
 
               <div>

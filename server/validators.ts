@@ -304,6 +304,11 @@ export const uploadSchema = z.strictObject({
   dataBase64: z.string().min(16).max(3_700_000),
 });
 
+export const resumeUploadSchema = z.strictObject({
+  fileName: z.string().trim().min(5).max(160),
+  dataBase64: z.string().min(16).max(3_900_000),
+});
+
 export const publicSubmitSchema = z.discriminatedUnion('submissionType', [
   z.strictObject({
     submissionType: z.literal('application'),
@@ -317,6 +322,7 @@ export const publicSubmitSchema = z.discriminatedUnion('submissionType', [
     portfolio_url: optionalActionUrlSchema,
     message: z.string().trim().max(2000).optional().default(''),
     metadata: z.record(z.string(), z.unknown()).optional().default({}),
+    resume: resumeUploadSchema.optional().nullable(),
     company_website: z.string().max(200).optional().default(''),
   }),
   z.strictObject({
@@ -333,7 +339,8 @@ export const publicSubmitSchema = z.discriminatedUnion('submissionType', [
 ]);
 
 export const ambassadorStatusQuerySchema = z.strictObject({
-  action: z.literal('ambassador-status'),
+  action: z.enum(['ambassador-status', 'application-status']),
+  track: z.enum(['ambassador', 'core-team']).optional().default('ambassador'),
   email: z.string().trim().email('Enter a valid email address.').max(160),
   id: uuidSchema.optional(),
   token: z.string().trim().regex(/^[a-f0-9]{64}$/i).optional(),
@@ -359,5 +366,13 @@ export const submissionUpdateSchema = z.discriminatedUnion('kind', [
     city: z.string().trim().min(2).max(80).optional(),
     cohort: z.string().trim().min(2).max(60).optional(),
     focus: z.string().trim().min(2).max(160).optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('promote-core-team'),
+    applicationId: uuidSchema,
+    role_title: z.string().trim().min(2).max(120).optional(),
+    department: z.string().trim().min(2).max(80).optional(),
+    college: z.string().trim().min(2).max(160).optional(),
+    bio: z.string().trim().max(500).optional(),
   }),
 ]);

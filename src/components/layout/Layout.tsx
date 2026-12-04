@@ -8,17 +8,20 @@ import { Navbar } from './Navbar';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
-  const isAdminRoute = pathname.startsWith('/admin');
+  const isChromeHidden =
+    pathname.startsWith('/admin') ||
+    pathname === '/login' ||
+    pathname.startsWith('/login/');
 
   return (
     <SmoothScrollProvider>
       <div className="min-h-screen flex flex-col bg-[#0E0E10] text-white relative">
-        {!isAdminRoute && <Navbar />}
+        {!isChromeHidden && <Navbar />}
         <main id="cnx-main-content" className="flex-1">
           {children}
         </main>
-        {!isAdminRoute && <Footer />}
-        {!isAdminRoute && <BroadcastToast />}
+        {!isChromeHidden && <Footer />}
+        {!isChromeHidden && <BroadcastToast />}
         <ToastContainer />
       </div>
     </SmoothScrollProvider>

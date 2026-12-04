@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, POST_LOGIN_REDIRECT_KEY, useApp } from './context/AppContext';
 import { useSmoothScroll } from './context/ScrollContext';
 import { Layout } from './components/layout/Layout';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
@@ -29,9 +29,13 @@ const LibraryPage = lazy(loadLibraryPage);
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'CodeNeuraX | Student Engineering & AI Collective',
+  '/login': 'Sign In | CodeNeuraX',
   '/feed': 'Opportunity Feed | CodeNeuraX',
   '/events': 'Events | CodeNeuraX',
   '/aispark': "AI Sparks '26 | CodeNeuraX",
@@ -45,12 +49,37 @@ const ROUTE_TITLES: Record<string, string> = {
 
 function AnimatedRoutes() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { authReady, isSignedIn, isGuest } = useApp();
   const { scrollToTopInstant, scrollToElement, syncScrollLayout } = useSmoothScroll();
   const prevPathRef = useRef(location.pathname);
+
+  const isAdminRoute = location.pathname.startsWith('/admin');
+  const isLoginRoute = location.pathname === '/login' || location.pathname.startsWith('/login/');
 
   useEffect(() => {
     document.title = ROUTE_TITLES[location.pathname] || 'CodeNeuraX';
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!authReady || !isSignedIn || isAdminRoute) return;
+    try {
+      const pendingRedirect = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+      if (
+        pendingRedirect &&
+        pendingRedirect.startsWith('/') &&
+        !pendingRedirect.startsWith('//') &&
+        !pendingRedirect.startsWith('/login')
+      ) {
+        sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+        if (pendingRedirect !== location.pathname + location.search + location.hash) {
+          navigate(pendingRedirect, { replace: true });
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [authReady, isSignedIn, isAdminRoute, location.pathname, location.search, location.hash, navigate]);
 
   useEffect(() => {
     const pathChanged = prevPathRef.current !== location.pathname;
@@ -64,6 +93,32 @@ function AnimatedRoutes() {
     }, delay);
     return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash, scrollToElement]);
+
+  // Never gate /admin behind user login
+  if (!isAdminRoute) {
+    if (!authReady) {
+      return (
+        <div
+          aria-busy="true"
+          className="min-h-screen bg-[#090A0F] flex items-center justify-center"
+        >
+          <div className="h-7 w-7 rounded-full border-2 border-white/20 border-t-[#4353FF] animate-spin" />
+        </div>
+      );
+    }
+
+    if (!isLoginRoute && !isSignedIn && !isGuest) {
+      return (
+        <Navigate
+          to="/login"
+          state={{
+            from: `${location.pathname}${location.search}${location.hash}`,
+          }}
+          replace
+        />
+      );
+    }
+  }
 
   return (
     <AnimatePresence
@@ -101,6 +156,7 @@ function AnimatedRoutes() {
             <Route path="/buddykid" element={<BuddyKidPage />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/library" element={<LibraryPage />} />
+            <Route path="/login" element={<LoginPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

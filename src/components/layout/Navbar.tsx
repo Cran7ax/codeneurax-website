@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -32,7 +32,8 @@ const NAV_EASE_STYLE: React.CSSProperties = {
 export const Navbar: React.FC = () => {
   const {
     user,
-    toggleSignIn,
+    isSignedIn,
+    signOut,
     bookmarkedIds,
     incomingRequests,
     fullDarkMode,
@@ -40,6 +41,19 @@ export const Navbar: React.FC = () => {
   } = useApp();
   const { scrollToTopSmooth, scrollToElement } = useSmoothScroll();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [avatarBroken, setAvatarBroken] = useState(false);
+
+  useEffect(() => {
+    setAvatarBroken(false);
+  }, [user?.avatarUrl]);
+
+  const handleSignOut = async () => {
+    setProfileOpen(false);
+    setMobileOpen(false);
+    await signOut();
+    navigate('/login', { replace: true });
+  };
 
   const [activeMenu, setActiveMenu] = useState<MegaMenuKey>(null);
   const [hoveredNav, setHoveredNav] = useState<NavKey | null>(null);
@@ -468,7 +482,7 @@ export const Navbar: React.FC = () => {
               />
             </nav>
 
-            {/* Right: 2 Clean Sculpted Actions (Search Removed) */}
+            {/* Right: Actions + Auth + Dark Mode */}
             <div className="hidden lg:flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
@@ -478,108 +492,151 @@ export const Navbar: React.FC = () => {
                 Join WhatsApp
               </button>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileOpen((p) => !p);
-                    setActiveMenu(null);
-                  }}
-                  aria-expanded={profileOpen}
-                  className="cnx-clay-btn-white px-4 py-2 rounded-xl text-[13.5px] font-semibold"
-                >
-                  {user.signedIn ? 'Dev Parmar' : 'BuddyKid'}
-                </button>
+              {isSignedIn && user ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen((p) => !p);
+                      setActiveMenu(null);
+                    }}
+                    aria-expanded={profileOpen}
+                    className="cnx-clay-btn-white inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[13.5px] font-semibold"
+                  >
+                    {user.avatarUrl && !avatarBroken ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.name}
+                        onError={() => setAvatarBroken(true)}
+                        className="h-5 w-5 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0E0E10] text-[10px] font-bold text-white">
+                        {user.name.slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="max-w-[130px] truncate">{user.name}</span>
+                  </button>
 
-                <AnimatePresence>
-                  {profileOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 5, scale: 0.97 }}
-                      transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
-                      style={{ transformOrigin: 'top right' }}
-                      className="absolute right-0 mt-3 w-64 rounded-[22px] cnx-bento-popout-dark overflow-hidden z-50 p-3"
-                    >
-                      <div className="rounded-[14px] cnx-bento-well-dark px-3.5 py-3 mb-2.5">
-                        <p className="text-xs font-semibold text-white">
-                          {user.signedIn ? user.name : 'Guest session'}
-                        </p>
-                        <p className="text-[11px] text-neutral-400 truncate mt-0.5">
-                          {user.signedIn ? user.college : 'Sign in to manage squads'}
-                        </p>
-                      </div>
+                  <AnimatePresence>
+                    {profileOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 5, scale: 0.97 }}
+                        transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+                        style={{ transformOrigin: 'top right' }}
+                        className="absolute right-0 mt-3 w-64 rounded-[22px] cnx-bento-popout-dark overflow-hidden z-50 p-3"
+                      >
+                        <div className="rounded-[14px] cnx-bento-well-dark px-3.5 py-3 mb-2.5">
+                          <p className="text-xs font-semibold text-white truncate">
+                            {user.name}
+                          </p>
+                          <p className="text-[11px] text-neutral-400 truncate mt-0.5">
+                            {user.email || user.role}
+                          </p>
+                        </div>
 
-                      <div className="space-y-0.5">
-                        <Link
-                          to="/buddykid"
-                          className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors"
-                        >
-                          <span>BuddyKid</span>
-                          {pendingCount > 0 && (
-                            <span className="text-[11px] font-semibold text-[#60A5FA]">
-                              {pendingCount} pending
-                            </span>
-                          )}
-                        </Link>
-
-                        <Link
-                          to="/feed"
-                          className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors"
-                        >
-                          <span>Saved opportunities</span>
-                          <span className="text-[11px] text-neutral-400">
-                            {bookmarkedIds.length}
-                          </span>
-                        </Link>
-                      </div>
-
-                      <div className="mt-1.5 pt-1.5 border-t border-white/[0.08] space-y-1">
-                        <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg">
-                          <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-200">
-                            {fullDarkMode ? (
-                              <Moon className="w-3.5 h-3.5 text-[#93C5FD]" strokeWidth={1.75} />
-                            ) : (
-                              <Sun className="w-3.5 h-3.5 text-neutral-400" strokeWidth={1.75} />
+                        <div className="space-y-0.5">
+                          <Link
+                            to="/buddykid"
+                            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors"
+                          >
+                            <span>BuddyKid</span>
+                            {pendingCount > 0 && (
+                              <span className="text-[11px] font-semibold text-[#60A5FA]">
+                                {pendingCount} pending
+                              </span>
                             )}
-                            <span>Dark mode</span>
-                          </span>
+                          </Link>
+
+                          <Link
+                            to="/feed"
+                            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors"
+                          >
+                            <span>Saved opportunities</span>
+                            <span className="text-[11px] text-neutral-400">
+                              {bookmarkedIds.length}
+                            </span>
+                          </Link>
+                        </div>
+
+                        <div className="mt-1.5 pt-1.5 border-t border-white/[0.08] space-y-1">
+                          <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg">
+                            <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-200">
+                              {fullDarkMode ? (
+                                <Moon className="w-3.5 h-3.5 text-[#93C5FD]" strokeWidth={1.75} />
+                              ) : (
+                                <Sun className="w-3.5 h-3.5 text-neutral-400" strokeWidth={1.75} />
+                              )}
+                              <span>Dark mode</span>
+                            </span>
+
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={fullDarkMode}
+                              aria-label="Toggle full dark mode"
+                              onClick={toggleFullDarkMode}
+                              className={`relative inline-flex items-center w-[42px] h-[22px] rounded-full p-[2px] border transition-[background,border-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 ${
+                                fullDarkMode
+                                  ? 'cnx-prism-switch-on border-white/25'
+                                  : 'bg-white/[0.10] border-white/[0.12] hover:bg-white/[0.15]'
+                              }`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={`block w-4 h-4 rounded-full transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_1px_3px_rgba(0,0,0,0.45)] ${
+                                  fullDarkMode
+                                    ? 'translate-x-5 bg-white'
+                                    : 'translate-x-0 bg-neutral-300'
+                                }`}
+                              />
+                            </button>
+                          </div>
 
                           <button
                             type="button"
-                            role="switch"
-                            aria-checked={fullDarkMode}
-                            aria-label="Toggle full dark mode"
-                            onClick={toggleFullDarkMode}
-                            className={`relative inline-flex items-center w-[42px] h-[22px] rounded-full p-[2px] border transition-[background,border-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 ${
-                              fullDarkMode
-                                ? 'cnx-prism-switch-on border-white/25'
-                                : 'bg-white/[0.10] border-white/[0.12] hover:bg-white/[0.15]'
-                            }`}
+                            onClick={() => void handleSignOut()}
+                            className="w-full px-3 py-2 rounded-lg text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors text-left"
                           >
-                            <span
-                              aria-hidden="true"
-                              className={`block w-4 h-4 rounded-full transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_1px_3px_rgba(0,0,0,0.45)] ${
-                                fullDarkMode
-                                  ? 'translate-x-5 bg-white'
-                                  : 'translate-x-0 bg-neutral-300'
-                              }`}
-                            />
+                            Sign Out
                           </button>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={toggleSignIn}
-                          className="w-full px-3 py-2 rounded-lg text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors text-left"
-                        >
-                          {user.signedIn ? 'Switch to guest mode' : 'Sign in as Dev Parmar'}
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={fullDarkMode}
+                    aria-label="Toggle full dark mode"
+                    title={fullDarkMode ? 'Switch to light contrast bands' : 'Switch to full dark mode'}
+                    onClick={toggleFullDarkMode}
+                    className={`p-2 rounded-xl border transition-colors ${
+                      fullDarkMode
+                        ? 'border-white/20 bg-white/[0.08] text-[#93C5FD] hover:bg-white/[0.14]'
+                        : 'border-white/[0.1] bg-white/[0.04] text-neutral-300 hover:text-white hover:bg-white/[0.1]'
+                    }`}
+                  >
+                    {fullDarkMode ? (
+                      <Moon className="w-4 h-4" strokeWidth={1.75} />
+                    ) : (
+                      <Sun className="w-4 h-4" strokeWidth={1.75} />
+                    )}
+                  </button>
+                  <Link
+                    to="/login"
+                    state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+                    className="cnx-clay-btn-white px-4 py-2 rounded-xl text-[13.5px] font-semibold"
+                  >
+                    Sign In
+                  </Link>
+                </div>
+              )}
             </div>
 
             {/* Mobile Controls */}
@@ -882,17 +939,30 @@ export const Navbar: React.FC = () => {
                 <div className="pt-5 border-t border-white/[0.08] flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-white">
-                      {user.signedIn ? user.name : 'Guest session'}
+                      {isSignedIn && user ? user.name : 'Guest session'}
                     </p>
-                    <p className="text-[11px] text-neutral-400 truncate">{user.college}</p>
+                    <p className="text-[11px] text-neutral-400 truncate">
+                      {isSignedIn && user ? user.email || user.role : 'Sign in with Google'}
+                    </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={toggleSignIn}
-                    className="cnx-clay-btn-white px-3.5 py-1.5 rounded-lg text-xs font-semibold shrink-0"
-                  >
-                    {user.signedIn ? 'Sign out' : 'Sign in'}
-                  </button>
+                  {isSignedIn && user ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleSignOut()}
+                      className="cnx-clay-btn-white px-3.5 py-1.5 rounded-lg text-xs font-semibold shrink-0"
+                    >
+                      Sign Out
+                    </button>
+                  ) : (
+                    <Link
+                      to="/login"
+                      state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+                      onClick={() => setMobileOpen(false)}
+                      className="cnx-clay-btn-white px-3.5 py-1.5 rounded-lg text-xs font-semibold shrink-0"
+                    >
+                      Sign In
+                    </Link>
+                  )}
                 </div>
               </div>
             </motion.div>

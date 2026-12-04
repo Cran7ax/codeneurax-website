@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -9,6 +9,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileText,
   Folder,
   FolderOpen,
   Inbox,
@@ -32,6 +33,7 @@ import {
   adminFetch,
   extractErrorCode,
   extractErrorMessage,
+  getAdminResumeSignedUrl,
   notifyAdminUnauthorized,
 } from '../../lib/api';
 import {
@@ -91,6 +93,8 @@ interface ApplicationRow {
   phone: string | null;
   college: string | null;
   portfolio_url: string | null;
+  has_resume?: boolean;
+  resume_filename?: string | null;
   message: string | null;
   metadata: Record<string, unknown> | null;
   status: 'pending' | 'reviewing' | 'shortlisted' | 'approved' | 'rejected';
@@ -278,28 +282,49 @@ export const AdminOverviewPanel: React.FC<{
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const reqSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   const loadOverview = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqSeq = ++reqSeqRef.current;
+
     setLoading(true);
     setError(null);
     try {
       const res = await adminFetch<OverviewResponse>(
         '/api/admin/content?resource=overview',
+        { signal: controller.signal },
       );
+      if (controller.signal.aborted || reqSeq !== reqSeqRef.current) return;
       setData(res);
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === 'AbortError') ||
+        reqSeq !== reqSeqRef.current
+      ) {
+        return;
+      }
       if (isPasswordResetRequiredError(err)) {
         onPasswordResetRequired();
         return;
       }
       setError(err instanceof Error ? err.message : 'Unable to load console overview.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted && reqSeq === reqSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [onPasswordResetRequired]);
 
   useEffect(() => {
     void loadOverview();
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [loadOverview, refreshSignal]);
 
   const cards: {
@@ -470,7 +495,9 @@ export const AdminOverviewPanel: React.FC<{
                       <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#A8AAB8]">
                         {act.actor_role}
                       </span>
-                      <span className="text-[#C2C4D1]">{act.action.replace(/_/g, ' ')}</span>
+                      <span className="text-[#C2C4D1]">
+                        {(act.action || 'event').replace(/_/g, ' ')}
+                      </span>
                       <span className="text-[#7D8091]">({act.entity_type})</span>
                     </div>
                     <span className="text-[11px] text-[#787B8C]">
@@ -515,23 +542,36 @@ export const ApplicationsPanel: React.FC<{
     Record<string, ApplicationRow['status']>
   >({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [openingResumeId, setOpeningResumeId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ kind: 'error' | 'success'; message: string } | null>(
     null,
   );
   const [promoteTarget, setPromoteTarget] = useState<ApplicationRow | null>(null);
+  const [promoteTeamTarget, setPromoteTeamTarget] = useState<ApplicationRow | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
+  const appsReqSeqRef = useRef(0);
+  const appsAbortRef = useRef<AbortController | null>(null);
+
   const loadApps = useCallback(async () => {
+    appsAbortRef.current?.abort();
+    const controller = new AbortController();
+    appsAbortRef.current = controller;
+    const reqSeq = ++appsReqSeqRef.current;
+
     setLoading(true);
     setBanner(null);
     try {
       const res = await adminFetch<{
         items: ApplicationRow[];
         events?: EventSummaryRow[];
-      }>('/api/admin/submissions?kind=applications&type=all&status=all');
-      const list = res.items || [];
+      }>('/api/admin/submissions?kind=applications&type=all&status=all', {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted || reqSeq !== appsReqSeqRef.current) return;
+      const list = Array.isArray(res?.items) ? res.items : [];
       setItems(list);
-      setEventsCatalog(res.events || []);
+      setEventsCatalog(Array.isArray(res?.events) ? res.events : []);
       const nextNotes: Record<string, string> = {};
       const nextStatus: Record<string, ApplicationRow['status']> = {};
       for (const row of list) {
@@ -541,6 +581,13 @@ export const ApplicationsPanel: React.FC<{
       setNotesDraft(nextNotes);
       setStatusDraft(nextStatus);
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === 'AbortError') ||
+        reqSeq !== appsReqSeqRef.current
+      ) {
+        return;
+      }
       if (isPasswordResetRequiredError(err)) {
         onPasswordResetRequired();
         return;
@@ -550,12 +597,17 @@ export const ApplicationsPanel: React.FC<{
         message: err instanceof Error ? err.message : 'Unable to fetch applications.',
       });
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted && reqSeq === appsReqSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [onPasswordResetRequired]);
 
   useEffect(() => {
     void loadApps();
+    return () => {
+      appsAbortRef.current?.abort();
+    };
   }, [loadApps]);
 
   const roleAmbassadorItems = useMemo(
@@ -797,6 +849,26 @@ export const ApplicationsPanel: React.FC<{
     }
   };
 
+  const handleOpenResume = async (appId: string) => {
+    setOpeningResumeId(appId);
+    setBanner(null);
+    try {
+      const res = await getAdminResumeSignedUrl(appId);
+      window.open(res.url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      if (isPasswordResetRequiredError(err)) {
+        onPasswordResetRequired();
+        return;
+      }
+      setBanner({
+        kind: 'error',
+        message: err instanceof Error ? err.message : 'Could not open resume PDF.',
+      });
+    } finally {
+      setOpeningResumeId(null);
+    }
+  };
+
   const handleExportEventCsv = async (folder: EventFolderItem) => {
     try {
       const qs = new URLSearchParams({
@@ -904,8 +976,45 @@ export const ApplicationsPanel: React.FC<{
            TAB 1: ROLE & AMBASSADOR APPLICATIONS
            ===================================================================== */
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: 'all', label: 'All', count: roleAmbassadorItems.length },
+                {
+                  id: 'ambassador',
+                  label: 'Campus Ambassador',
+                  count: roleAmbassadorItems.filter((r) => r.type === 'ambassador').length,
+                },
+                {
+                  id: 'role',
+                  label: 'Core Team',
+                  count: roleAmbassadorItems.filter((r) => r.type === 'role').length,
+                },
+              ] as const
+            ).map((pill) => {
+              const active = typeFilter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setTypeFilter(pill.id)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? 'cnx-clay-btn-primary border-transparent text-white'
+                      : 'border-white/[0.08] bg-[#16171F] text-[#9A9EB0] hover:border-white/20 hover:text-white'
+                  }`}
+                >
+                  <span>{pill.label}</span>
+                  <span className="rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] tabular-nums">
+                    {pill.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-            <div className="relative md:col-span-5">
+            <div className="relative md:col-span-7">
               <Search
                 size={15}
                 className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6D7080]"
@@ -920,20 +1029,6 @@ export const ApplicationsPanel: React.FC<{
             </div>
 
             <div className="md:col-span-3">
-              <select
-                value={typeFilter}
-                onChange={(e) =>
-                  setTypeFilter(e.target.value as 'all' | 'role' | 'ambassador')
-                }
-                className={adminInputClass}
-              >
-                <option value="all">All Roles &amp; Ambassadors</option>
-                <option value="ambassador">Campus Ambassadors</option>
-                <option value="role">Core Team Roles</option>
-              </select>
-            </div>
-
-            <div className="md:col-span-2">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -978,7 +1073,7 @@ export const ApplicationsPanel: React.FC<{
                           {app.applicant_name}
                         </h3>
                         <span className="rounded-full border border-[#4353FF]/35 bg-[#4353FF]/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#A0AAFF]">
-                          {app.type}
+                          {app.type === 'role' ? 'Core Team' : app.type}
                         </span>
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(
@@ -1002,6 +1097,23 @@ export const ApplicationsPanel: React.FC<{
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {app.has_resume ? (
+                        <button
+                          type="button"
+                          disabled={openingResumeId === app.id}
+                          onClick={() => void handleOpenResume(app.id)}
+                          title={app.resume_filename || 'View uploaded resume PDF'}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#4353FF]/35 bg-[#4353FF]/15 px-3 py-1.5 text-xs font-semibold text-[#A5B4FC] transition hover:bg-[#4353FF]/25 hover:text-white disabled:opacity-50"
+                        >
+                          {openingResumeId === app.id ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <FileText size={13} />
+                          )}
+                          <span>View Resume (PDF)</span>
+                        </button>
+                      ) : null}
+
                       {app.portfolio_url ? (
                         <a
                           href={app.portfolio_url}
@@ -1022,6 +1134,17 @@ export const ApplicationsPanel: React.FC<{
                         >
                           <Award size={13} />
                           Promote to Active Ambassador
+                        </button>
+                      ) : null}
+
+                      {app.type === 'role' && app.status !== 'approved' ? (
+                        <button
+                          type="button"
+                          onClick={() => setPromoteTeamTarget(app)}
+                          className="cnx-clay-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                        >
+                          <Users size={13} />
+                          Promote to Core Team
                         </button>
                       ) : null}
                     </div>
@@ -1481,6 +1604,32 @@ export const ApplicationsPanel: React.FC<{
       </AdminModalDialog>
 
       <AdminModalDialog
+        open={Boolean(promoteTeamTarget)}
+        bodyLayout="flex"
+        onClose={() => setPromoteTeamTarget(null)}
+        title="Promote to Core Team"
+        subtitle="Creates a published member in the Our Team carousel and approves this application."
+        maxWidthClass="max-w-lg"
+      >
+        {promoteTeamTarget ? (
+          <PromoteCoreTeamModalBody
+            application={promoteTeamTarget}
+            onCancel={() => setPromoteTeamTarget(null)}
+            onPasswordResetRequired={onPasswordResetRequired}
+            onPromoted={async () => {
+              setPromoteTeamTarget(null);
+              await loadApps();
+              onDataChanged();
+              setBanner({
+                kind: 'success',
+                message: `${promoteTeamTarget.applicant_name} promoted to Core Team.`,
+              });
+            }}
+          />
+        ) : null}
+      </AdminModalDialog>
+
+      <AdminModalDialog
         open={Boolean(deleteId)}
         onClose={() => setDeleteId(null)}
         title="Delete Application"
@@ -1627,6 +1776,121 @@ const PromoteAmbassadorModalBody: React.FC<{
   );
 };
 
+const PromoteCoreTeamModalBody: React.FC<{
+  application: ApplicationRow;
+  onCancel: () => void;
+  onPasswordResetRequired: () => void;
+  onPromoted: () => Promise<void>;
+}> = ({ application, onCancel, onPasswordResetRequired, onPromoted }) => {
+  const [roleTitle, setRoleTitle] = useState(
+    application.target_title || 'Core Team Member',
+  );
+  const [department, setDepartment] = useState('Core Team');
+  const [college, setCollege] = useState(application.college || '');
+  const [bio, setBio] = useState(
+    (application.message || '').trim().slice(0, 320),
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      await adminFetch('/api/admin/submissions', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          kind: 'promote-core-team',
+          applicationId: application.id,
+          role_title: roleTitle.trim() || undefined,
+          department: department.trim() || undefined,
+          college: college.trim() || undefined,
+          bio: bio.trim() || undefined,
+        }),
+      });
+      await onPromoted();
+    } catch (err) {
+      if (isPasswordResetRequiredError(err)) {
+        onPasswordResetRequired();
+        return;
+      }
+      setError(err instanceof Error ? err.message : 'Core Team promotion failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AdminModalForm
+      onSubmit={handleSubmit}
+      footer={
+        <div className="flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-xl border border-white/[0.1] px-4 py-2 text-xs font-semibold text-[#C2C4D1]"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="cnx-clay-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold"
+          >
+            {submitting ? <Loader2 size={14} className="animate-spin" /> : null}
+            Confirm Core Team Promotion
+          </button>
+        </div>
+      }
+    >
+      {error ? <AdminNoticeBanner kind="error" message={error} /> : null}
+      <div className="rounded-2xl border border-white/[0.08] bg-[#14151C] p-3.5 text-xs">
+        <p className="font-semibold text-white">{application.applicant_name}</p>
+        <p className="mt-0.5 text-[#8C8F9F]">{application.applicant_email}</p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <AdminField label="Role Title" required>
+          <input
+            type="text"
+            required
+            value={roleTitle}
+            onChange={(e) => setRoleTitle(e.target.value)}
+            className={adminInputClass}
+          />
+        </AdminField>
+        <AdminField label="Department" required>
+          <input
+            type="text"
+            required
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+            className={adminInputClass}
+          />
+        </AdminField>
+      </div>
+      <AdminField label="College / Hub">
+        <input
+          type="text"
+          value={college}
+          onChange={(e) => setCollege(e.target.value)}
+          placeholder="College or university"
+          className={adminInputClass}
+        />
+      </AdminField>
+      <AdminField label="Short Bio">
+        <textarea
+          rows={3}
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          placeholder="Core engineering or community focus..."
+          className={adminInputClass}
+        />
+      </AdminField>
+    </AdminModalForm>
+  );
+};
+
 export const InquiriesPanel: React.FC<{
   onPasswordResetRequired: () => void;
   onDataChanged: () => void;
@@ -1646,7 +1910,15 @@ export const InquiriesPanel: React.FC<{
     null,
   );
 
+  const inqReqSeqRef = useRef(0);
+  const inqAbortRef = useRef<AbortController | null>(null);
+
   const loadInquiries = useCallback(async () => {
+    inqAbortRef.current?.abort();
+    const controller = new AbortController();
+    inqAbortRef.current = controller;
+    const reqSeq = ++inqReqSeqRef.current;
+
     setLoading(true);
     setBanner(null);
     try {
@@ -1657,8 +1929,10 @@ export const InquiriesPanel: React.FC<{
       });
       const res = await adminFetch<{ items: InquiryRow[] }>(
         `/api/admin/submissions?${qs.toString()}`,
+        { signal: controller.signal },
       );
-      const list = res.items || [];
+      if (controller.signal.aborted || reqSeq !== inqReqSeqRef.current) return;
+      const list = Array.isArray(res?.items) ? res.items : [];
       setItems(list);
       const nextS: Record<string, InquiryRow['status']> = {};
       const nextN: Record<string, string> = {};
@@ -1669,6 +1943,13 @@ export const InquiriesPanel: React.FC<{
       setStatusDraft(nextS);
       setNotesDraft(nextN);
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === 'AbortError') ||
+        reqSeq !== inqReqSeqRef.current
+      ) {
+        return;
+      }
       if (isPasswordResetRequiredError(err)) {
         onPasswordResetRequired();
         return;
@@ -1678,12 +1959,17 @@ export const InquiriesPanel: React.FC<{
         message: err instanceof Error ? err.message : 'Unable to load inquiries.',
       });
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted && reqSeq === inqReqSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [sectionFilter, statusFilter, onPasswordResetRequired]);
 
   useEffect(() => {
     void loadInquiries();
+    return () => {
+      inqAbortRef.current?.abort();
+    };
   }, [loadInquiries]);
 
   const filtered = useMemo(() => {
@@ -2001,16 +2287,32 @@ export const RolesAccessPanel: React.FC<{
   } | null>(null);
   const [copiedCred, setCopiedCred] = useState(false);
 
+  const rolesReqSeqRef = useRef(0);
+  const rolesAbortRef = useRef<AbortController | null>(null);
+
   const loadDirectory = useCallback(async () => {
+    rolesAbortRef.current?.abort();
+    const controller = new AbortController();
+    rolesAbortRef.current = controller;
+    const reqSeq = ++rolesReqSeqRef.current;
+
     setLoading(true);
     try {
       const res = await adminFetch<{
         users: RoleDirectoryUser[];
         auditLogs: RoleAuditRow[];
-      }>('/api/admin/roles');
-      setUsers(res.users || []);
-      setAuditLogs(res.auditLogs || []);
+      }>('/api/admin/roles', { signal: controller.signal });
+      if (controller.signal.aborted || reqSeq !== rolesReqSeqRef.current) return;
+      setUsers(Array.isArray(res?.users) ? res.users : []);
+      setAuditLogs(Array.isArray(res?.auditLogs) ? res.auditLogs : []);
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === 'AbortError') ||
+        reqSeq !== rolesReqSeqRef.current
+      ) {
+        return;
+      }
       if (isPasswordResetRequiredError(err)) {
         onPasswordResetRequired();
         return;
@@ -2020,12 +2322,17 @@ export const RolesAccessPanel: React.FC<{
         message: err instanceof Error ? err.message : 'Unable to load role directory.',
       });
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted && reqSeq === rolesReqSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [onPasswordResetRequired]);
 
   useEffect(() => {
     void loadDirectory();
+    return () => {
+      rolesAbortRef.current?.abort();
+    };
   }, [loadDirectory]);
 
   const handleCreateEditor = async (e: React.FormEvent) => {

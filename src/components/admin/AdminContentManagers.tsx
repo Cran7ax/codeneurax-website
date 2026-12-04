@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Calendar,
@@ -198,10 +198,12 @@ const SECTION_META: Record<
 };
 
 function computeInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'CN';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  const first = parts[0]?.[0] || '';
+  const last = parts[parts.length - 1]?.[0] || '';
+  return `${first}${last}`.toUpperCase() || 'CN';
 }
 
 export const AdminContentManager: React.FC<{
@@ -220,15 +222,42 @@ export const AdminContentManager: React.FC<{
   const [deleteTarget, setDeleteTarget] = useState<AnyContentRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const requestSeqRef = useRef(0);
+  const activeSectionRef = useRef(section);
+  activeSectionRef.current = section;
+  const abortRef = useRef<AbortController | null>(null);
+
   const loadItems = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqSeq = ++requestSeqRef.current;
+    const requestedSection = section;
+
     setLoading(true);
     setBanner(null);
     try {
       const res = await adminFetch<{ items: AnyContentRow[] }>(
-        `/api/admin/content?resource=${section}`,
+        `/api/admin/content?resource=${requestedSection}`,
+        { signal: controller.signal },
       );
-      setItems(res.items || []);
+      if (
+        controller.signal.aborted ||
+        reqSeq !== requestSeqRef.current ||
+        activeSectionRef.current !== requestedSection
+      ) {
+        return;
+      }
+      setItems(Array.isArray(res?.items) ? res.items : []);
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === 'AbortError') ||
+        reqSeq !== requestSeqRef.current ||
+        activeSectionRef.current !== requestedSection
+      ) {
+        return;
+      }
       if (isPasswordResetRequiredError(err)) {
         onPasswordResetRequired();
         return;
@@ -238,16 +267,27 @@ export const AdminContentManager: React.FC<{
         message: err instanceof Error ? err.message : 'Unable to load records.',
       });
     } finally {
-      setLoading(false);
+      if (
+        !controller.signal.aborted &&
+        reqSeq === requestSeqRef.current &&
+        activeSectionRef.current === requestedSection
+      ) {
+        setLoading(false);
+      }
     }
   }, [section, onPasswordResetRequired]);
 
   useEffect(() => {
+    setItems([]);
     setSearch('');
     setModalOpen(false);
     setEditingItem(null);
     setDeleteTarget(null);
     void loadItems();
+
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [loadItems]);
 
   const filteredItems = useMemo(() => {
@@ -479,27 +519,27 @@ const ContentRowCard: React.FC<{
 
   if (section === 'ambassadors') {
     const r = row as AmbassadorRow;
-    title = r.name;
-    subtitle = `${r.college} · ${r.city}`;
-    metaLine = `${r.cohort} · Focus: ${r.focus}`;
+    title = r.name || 'Ambassador';
+    subtitle = `${r.college || 'Campus'}${r.city ? ` · ${r.city}` : ''}`;
+    metaLine = `${r.cohort || '2027 Cohort'}${r.focus ? ` · Focus: ${r.focus}` : ''}`;
     thumb = r.avatar_url || '';
-    initials = r.initials;
+    initials = r.initials || computeInitials(title);
     badge = r.is_active
       ? { label: 'Active', tone: 'green' }
       : { label: 'Hidden', tone: 'muted' };
   } else if (section === 'broadcasts') {
     const r = row as BroadcastRow;
-    title = r.title;
-    subtitle = r.message;
-    metaLine = `${r.severity.toUpperCase()}${r.updated_at ? ` · Updated ${formatAdminTimestamp(r.updated_at)}` : ''}`;
+    title = r.title || 'Broadcast';
+    subtitle = r.message || '';
+    metaLine = `${(r.severity || 'info').toUpperCase()}${r.updated_at ? ` · Updated ${formatAdminTimestamp(r.updated_at)}` : ''}`;
     badge = r.is_active
       ? { label: 'Live Toast', tone: 'green' }
       : { label: 'Paused', tone: 'muted' };
   } else if (section === 'events') {
     const r = row as EventRow;
-    title = r.title;
-    subtitle = `${r.date_label} · ${r.location} (${r.mode})`;
-    metaLine = `${r.category} · ${r.attendees_label}`;
+    title = r.title || 'Event';
+    subtitle = `${r.date_label || ''}${r.location ? ` · ${r.location}` : ''}${r.mode ? ` (${r.mode})` : ''}`;
+    metaLine = `${r.category || 'Session'}${r.attendees_label ? ` · ${r.attendees_label}` : ''}`;
     thumb = r.cover_image || '';
     badge = !r.is_published
       ? { label: 'Draft', tone: 'muted' }
@@ -508,9 +548,9 @@ const ContentRowCard: React.FC<{
         : { label: 'Completed', tone: 'amber' };
   } else if (section === 'opportunities') {
     const r = row as OpportunityRow;
-    title = r.title;
-    subtitle = `${r.organization} · ${r.location}`;
-    metaLine = `${r.category} · Deadline: ${r.deadline_label}`;
+    title = r.title || 'Opportunity';
+    subtitle = `${r.organization || ''}${r.location ? ` · ${r.location}` : ''}`;
+    metaLine = `${r.category || 'Tech Updates'}${r.deadline_label ? ` · Deadline: ${r.deadline_label}` : ''}`;
     badge = !r.is_published
       ? { label: 'Draft', tone: 'muted' }
       : r.is_featured
@@ -518,19 +558,19 @@ const ContentRowCard: React.FC<{
         : { label: 'Published', tone: 'green' };
   } else if (section === 'team') {
     const r = row as TeamRow;
-    title = r.name;
-    subtitle = `${r.role}${r.department ? ` · ${r.department}` : ''}`;
+    title = r.name || 'Team Member';
+    subtitle = `${r.role || ''}${r.department ? ` · ${r.department}` : ''}`;
     metaLine = r.college || 'CodeNeuraX Core';
     thumb = r.avatar_url || '';
-    initials = r.initials;
+    initials = r.initials || computeInitials(title);
     badge = r.is_active
       ? { label: 'Visible', tone: 'green' }
       : { label: 'Hidden', tone: 'muted' };
   } else {
     const r = row as LibraryRow;
-    title = r.title;
-    subtitle = `${r.category}${r.company ? ` · ${r.company}` : ''} · ${r.count_label}`;
-    metaLine = `${r.format_label} · ${r.updated_label}`;
+    title = r.title || 'Library Pack';
+    subtitle = `${r.category || ''}${r.company ? ` · ${r.company}` : ''}${r.count_label ? ` · ${r.count_label}` : ''}`;
+    metaLine = `${r.format_label || 'Study Pack'}${r.updated_label ? ` · ${r.updated_label}` : ''}`;
     thumb = r.cover_image || '';
     badge = r.is_published
       ? { label: 'Published', tone: 'green' }
@@ -1158,9 +1198,11 @@ const EventForm: React.FC<{
   const [coverImage, setCoverImage] = useState(initial?.cover_image || '');
   const [storagePath, setStoragePath] = useState(initial?.storage_path || '');
   const [highlightsText, setHighlightsText] = useState(
-    (initial?.highlights || []).join('\n'),
+    Array.isArray(initial?.highlights) ? initial.highlights.join('\n') : '',
   );
-  const [speakers, setSpeakers] = useState<EventSpeaker[]>(initial?.speakers || []);
+  const [speakers, setSpeakers] = useState<EventSpeaker[]>(
+    Array.isArray(initial?.speakers) ? initial.speakers : [],
+  );
   const [sortOrder, setSortOrder] = useState(String(initial?.sort_order ?? 0));
   const [registrationOpen, setRegistrationOpen] = useState(
     initial?.registration_open ?? true,
@@ -1496,8 +1538,12 @@ const OpportunityForm: React.FC<{
   );
   const [applyUrl, setApplyUrl] = useState(initial?.apply_url || '');
   const [ctaLabel, setCtaLabel] = useState(initial?.cta_label || 'View Details');
-  const [tagsText, setTagsText] = useState((initial?.tags || []).join(', '));
-  const [detailsText, setDetailsText] = useState((initial?.details || []).join('\n'));
+  const [tagsText, setTagsText] = useState(
+    Array.isArray(initial?.tags) ? initial.tags.join(', ') : '',
+  );
+  const [detailsText, setDetailsText] = useState(
+    Array.isArray(initial?.details) ? initial.details.join('\n') : '',
+  );
   const [summary, setSummary] = useState(initial?.summary || '');
   const [sortOrder, setSortOrder] = useState(String(initial?.sort_order ?? 0));
   const [isFeatured, setIsFeatured] = useState(initial?.is_featured ?? false);
@@ -1944,9 +1990,11 @@ const LibraryForm: React.FC<{
   const [resourceUrl, setResourceUrl] = useState(initial?.resource_url || '');
   const [coverImage, setCoverImage] = useState(initial?.cover_image || '');
   const [storagePath, setStoragePath] = useState(initial?.storage_path || '');
-  const [tagsText, setTagsText] = useState((initial?.tags || []).join(', '));
+  const [tagsText, setTagsText] = useState(
+    Array.isArray(initial?.tags) ? initial.tags.join(', ') : '',
+  );
   const [previewItemsText, setPreviewItemsText] = useState(
-    (initial?.preview_items || []).join('\n'),
+    Array.isArray(initial?.preview_items) ? initial.preview_items.join('\n') : '',
   );
   const [previewSnippet, setPreviewSnippet] = useState(
     initial?.preview_snippet || '',

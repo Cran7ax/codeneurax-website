@@ -1,8 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CAREER_ROLES } from '../data/careers';
+import {
+  AmbassadorStatusResult,
+  fetchApplicationStatus,
+  readApplicationReceipt,
+} from '../lib/api';
 import type { CareerRole } from '../types';
+import { AmbassadorStatusCard } from '../components/shared/AmbassadorStatusCard';
 import { RoleApplicationModal } from '../components/shared/RoleApplicationModal';
 import { Drawer } from '../components/ui/Drawer';
 import { HeroMount, RevealBlock } from '../components/ui/MotionPrimitives';
@@ -10,11 +16,46 @@ import { SlidingTabs } from '../components/ui/SlidingTabs';
 
 type DeptFilter = 'All' | CareerRole['department'];
 
+const GENERAL_CORE_TEAM_TARGET = {
+  id: 'role-core-team-general',
+  title: 'CodeNeuraX Core Team',
+};
+
 export const WorkWithUsPage: React.FC = () => {
-  const { appliedRoles } = useApp();
+  const { user, isSignedIn, appliedRoles } = useApp();
   const [department, setDepartment] = useState<DeptFilter>('All');
   const [detailRole, setDetailRole] = useState<CareerRole | null>(null);
-  const [applyRole, setApplyRole] = useState<CareerRole | null>(null);
+  const [applyTarget, setApplyTarget] = useState<{ id: string; title: string } | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusResult, setStatusResult] = useState<AmbassadorStatusResult | null>(null);
+  const [checkedEmail, setCheckedEmail] = useState('');
+
+  const runCoreStatusLookup = useCallback(async (email: string, id?: string, token?: string) => {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
+    setStatusLoading(true);
+    try {
+      const res = await fetchApplicationStatus({
+        track: 'core-team',
+        email: email.trim(),
+        id,
+        statusToken: token,
+      });
+      setCheckedEmail(email.trim());
+      setStatusResult(res);
+    } finally {
+      setStatusLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (applyTarget) return;
+    const receipt = readApplicationReceipt('core-team');
+    if (receipt) {
+      void runCoreStatusLookup(receipt.email, receipt.id, receipt.statusToken);
+    } else if (isSignedIn && user?.email) {
+      void runCoreStatusLookup(user.email);
+    }
+  }, [applyTarget, isSignedIn, user, runCoreStatusLookup]);
 
   const departments: DeptFilter[] = ['All', 'Community', 'Engineering', 'Design', 'Content'];
 
@@ -28,14 +69,51 @@ export const WorkWithUsPage: React.FC = () => {
       {/* Clean Typographic Prism Hero */}
       <section className="cnx-prism-hero text-white border-b border-white/[0.08]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 pt-28 pb-16 sm:pt-32 sm:pb-20">
-          <HeroMount className="max-w-2xl">
-            <h1 className="text-[clamp(2.35rem,4.6vw,3.75rem)] font-bold tracking-[-0.035em] text-white leading-[1.08]">
-              Build India&apos;s student{' '}
-              <span className="cnx-accent-gradient-dark">engineering</span> infrastructure.
-            </h1>
-            <p className="mt-3.5 text-[15px] sm:text-base text-neutral-300 leading-relaxed">
-              Open core team tracks and campus ambassador roles.
-            </p>
+          <HeroMount className="space-y-8">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+              <div className="max-w-2xl">
+                <h1 className="text-[clamp(2.35rem,4.6vw,3.75rem)] font-bold tracking-[-0.035em] text-white leading-[1.08]">
+                  Build India&apos;s student{' '}
+                  <span className="cnx-accent-gradient-dark">engineering</span> infrastructure.
+                </h1>
+                <p className="mt-3.5 text-[15px] sm:text-base text-neutral-300 leading-relaxed">
+                  Open core team tracks and campus ambassador roles.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setApplyTarget(GENERAL_CORE_TEAM_TARGET)}
+                className="cnx-clay-btn-white inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold w-fit shrink-0"
+              >
+                Join Core Team
+                <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <div className="max-w-2xl">
+              <AmbassadorStatusCard
+                track="core-team"
+                statusResult={statusResult}
+                checkedEmail={checkedEmail}
+                loading={statusLoading}
+                tone="dark"
+                compact
+                onRefresh={() => {
+                  const receipt = readApplicationReceipt('core-team');
+                  const target = checkedEmail || receipt?.email || user?.email;
+                  if (target) {
+                    void runCoreStatusLookup(
+                      target,
+                      target === receipt?.email ? receipt.id : undefined,
+                      target === receipt?.email ? receipt.statusToken : undefined,
+                    );
+                  }
+                }}
+                onLookupEmail={(email) => runCoreStatusLookup(email)}
+                onOpenModal={() => setApplyTarget(GENERAL_CORE_TEAM_TARGET)}
+              />
+            </div>
           </HeroMount>
         </div>
       </section>
@@ -93,7 +171,7 @@ export const WorkWithUsPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setApplyRole(role)}
+                      onClick={() => setApplyTarget({ id: role.id, title: role.title })}
                       className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold ${
                         isApplied
                           ? 'bg-[#EEF0FF] text-[#4353FF] border border-[#4353FF]/25'
@@ -136,7 +214,7 @@ export const WorkWithUsPage: React.FC = () => {
                 onClick={() => {
                   const target = detailRole;
                   setDetailRole(null);
-                  setApplyRole(target);
+                  setApplyTarget({ id: target.id, title: target.title });
                 }}
                 className="cnx-clay-btn-primary inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-semibold"
               >
@@ -204,10 +282,10 @@ export const WorkWithUsPage: React.FC = () => {
       </Drawer>
 
       <RoleApplicationModal
-        open={Boolean(applyRole)}
-        roleId={applyRole?.id || ""}
-        roleTitle={applyRole?.title || ""}
-        onClose={() => setApplyRole(null)}
+        open={Boolean(applyTarget)}
+        roleId={applyTarget?.id || ''}
+        roleTitle={applyTarget?.title || ''}
+        onClose={() => setApplyTarget(null)}
       />
     </div>
   );

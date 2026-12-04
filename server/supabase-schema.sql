@@ -259,12 +259,17 @@ CREATE TABLE IF NOT EXISTS public.applications (
   portfolio_url TEXT,
   message TEXT,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  resume_path TEXT,
+  resume_filename TEXT,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'reviewing', 'shortlisted', 'approved', 'rejected')),
   admin_notes TEXT,
   reviewed_by UUID REFERENCES public.admin_users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS resume_path TEXT;
+ALTER TABLE public.applications ADD COLUMN IF NOT EXISTS resume_filename TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_applications_status_created
   ON public.applications (type, status, created_at DESC);
@@ -368,3 +373,20 @@ CREATE POLICY "Public CDN read access for cnx-media"
   FOR SELECT
   TO public
   USING (bucket_id = 'cnx-media');
+
+-- ============================================================================
+-- SUPABASE STORAGE BUCKET: cnx-resumes
+-- Strictly private (public = false); server service_role signed URL access only.
+-- ============================================================================
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'cnx-resumes',
+  'cnx-resumes',
+  false,
+  2621440,
+  ARRAY['application/pdf']
+)
+ON CONFLICT (id) DO UPDATE SET
+  public = EXCLUDED.public,
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;

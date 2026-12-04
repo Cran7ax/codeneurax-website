@@ -186,11 +186,14 @@ export interface CareerRole {
 }
 
 export interface UserProfile {
+  id?: string;
   name: string;
   handle: string;
   college: string;
   role: string;
   email: string;
+  avatarUrl?: string;
   signedIn: boolean;
+  isGuest?: boolean;
   skills: string[];
 }

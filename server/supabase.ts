@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ensureLocalEnvLoaded } from './env.js';
 
 export const MEDIA_BUCKET = 'cnx-media';
+export const RESUMES_BUCKET = 'cnx-resumes';
 
 let cachedClient: SupabaseClient | null = null;
 

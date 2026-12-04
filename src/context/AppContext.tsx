@@ -8,7 +8,9 @@ import React, {
   useState,
 } from 'react';
 import { INITIAL_INCOMING_REQUESTS, INITIAL_SQUADS } from '../data/buddykid';
+import { getSupabaseBrowserClient } from '../lib/supabaseClient';
 import { ContentProvider, useContent } from './ContentContext';
+import type { User as SupabaseAuthUser } from '@supabase/supabase-js';
 import type { JoinRequest, Squad, UserProfile } from '../types';
 
 export interface ToastMessage {
@@ -36,8 +38,13 @@ interface ToastContextValue {
 }
 
 interface AppContextValue {
-  user: UserProfile;
-  toggleSignIn: () => void;
+  user: UserProfile | null;
+  isSignedIn: boolean;
+  isGuest: boolean;
+  authReady: boolean;
+  signInWithGoogle: (redirectPath?: string) => Promise<{ error?: string }>;
+  enterGuestMode: () => void;
+  signOut: () => Promise<void>;
   updateUserProfile: (partial: Partial<UserProfile>) => void;
   bookmarkedIds: string[];
   toggleBookmark: (id: string) => void;
@@ -62,15 +69,59 @@ interface AppContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 const AppContext = createContext<AppContextValue | null>(null);
 
-const DEFAULT_USER: UserProfile = {
-  name: 'Dev Parmar',
-  handle: '@devparmar',
-  college: 'Marwadi University, Rajkot',
-  role: 'Full-Stack & AI Builder',
-  email: 'dev.parmar@codeneurax.in',
-  signedIn: true,
-  skills: ['React', 'TypeScript', 'Python', 'FastAPI', 'LLM Agents'],
-};
+const GUEST_SESSION_KEY = 'cnx_guest_session';
+export const POST_LOGIN_REDIRECT_KEY = 'cnx_post_login_redirect';
+
+function readGuestSession(): boolean {
+  try {
+    return sessionStorage.getItem(GUEST_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeGuestSession(active: boolean): void {
+  try {
+    if (active) {
+      sessionStorage.setItem(GUEST_SESSION_KEY, '1');
+    } else {
+      sessionStorage.removeItem(GUEST_SESSION_KEY);
+    }
+  } catch {
+    /* ignore storage restrictions */
+  }
+}
+
+function mapSupabaseUserToProfile(sbUser: SupabaseAuthUser): UserProfile {
+  const meta = (sbUser.user_metadata || {}) as Record<string, unknown>;
+  const email = (sbUser.email || '').trim();
+  const rawName =
+    (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
+    (typeof meta.name === 'string' && meta.name.trim()) ||
+    email.split('@')[0] ||
+    'Community Member';
+  const rawHandle = (email.split('@')[0] || rawName)
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+    .slice(0, 24);
+  const avatarUrl =
+    (typeof meta.avatar_url === 'string' && meta.avatar_url.trim()) ||
+    (typeof meta.picture === 'string' && meta.picture.trim()) ||
+    undefined;
+
+  return {
+    id: sbUser.id,
+    name: rawName,
+    handle: `@${rawHandle || 'member'}`,
+    college: '',
+    role: 'Community Member',
+    email,
+    avatarUrl,
+    signedIn: true,
+    isGuest: false,
+    skills: [],
+  };
+}
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -184,9 +235,9 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
   const { pushToast, dismissToast } = useToasts();
   const { resetDismissedBroadcasts } = useContent();
 
-  const [user, setUser] = useState<UserProfile>(() =>
-    readStorage('cnx_user_v1', DEFAULT_USER),
-  );
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [isGuest, setIsGuest] = useState<boolean>(readGuestSession);
+  const [authReady, setAuthReady] = useState<boolean>(false);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() =>
     sanitizeStringIds(readStorage('cnx_bookmarks_v1', [])),
   );
@@ -207,7 +258,65 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
   );
   const [fullDarkMode, setFullDarkMode] = useState<boolean>(readThemePreference);
 
-  useEffect(() => writeStorage('cnx_user_v1', user), [user]);
+  useEffect(() => {
+    // Scrub any legacy demo user cache from earlier releases
+    try {
+      localStorage.removeItem('cnx_user_v1');
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    const sb = getSupabaseBrowserClient();
+    if (!sb) {
+      setAuthReady(true);
+      return;
+    }
+
+    let active = true;
+
+    void sb.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        const sessionUser = data.session?.user;
+        if (sessionUser) {
+          writeGuestSession(false);
+          setIsGuest(false);
+          setUser(mapSupabaseUserToProfile(sessionUser));
+        } else {
+          setUser(null);
+        }
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setAuthReady(true);
+      });
+
+    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (session?.user) {
+        writeGuestSession(false);
+        setIsGuest(false);
+        setUser(mapSupabaseUserToProfile(session.user));
+        if (event === 'SIGNED_IN') {
+          resetDismissedBroadcasts();
+        }
+      } else {
+        setUser(null);
+      }
+      setAuthReady(true);
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [resetDismissedBroadcasts]);
+
   useEffect(() => writeStorage('cnx_bookmarks_v1', bookmarkedIds), [bookmarkedIds]);
   useEffect(() => writeStorage('cnx_buddykid_squads_v1', squads), [squads]);
   useEffect(() => writeStorage('cnx_buddykid_incoming_v1', incomingRequests), [incomingRequests]);
@@ -232,28 +341,77 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
     setFullDarkMode((prev) => !prev);
   }, []);
 
-  const toggleSignIn = useCallback(() => {
-    const nextSignedIn = !user.signedIn;
-    setUser((prev) => ({ ...prev, signedIn: nextSignedIn }));
-    if (nextSignedIn) {
-      resetDismissedBroadcasts();
+  const isSignedIn = Boolean(user?.signedIn);
+
+  const signInWithGoogle = useCallback(
+    async (redirectPath?: string): Promise<{ error?: string }> => {
+      const sb = getSupabaseBrowserClient();
+      if (!sb) {
+        return {
+          error:
+            'Google sign-in is not configured yet (missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY). You can continue as Guest below.',
+        };
+      }
+
+      if (
+        redirectPath &&
+        redirectPath.startsWith('/') &&
+        !redirectPath.startsWith('//') &&
+        !redirectPath.startsWith('/login')
+      ) {
+        try {
+          sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, redirectPath);
+        } catch {
+          /* ignore */
+        }
+      }
+
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+
+      if (error) {
+        return { error: error.message || 'Unable to start Google sign-in.' };
+      }
+      return {};
+    },
+    [],
+  );
+
+  const enterGuestMode = useCallback(() => {
+    writeGuestSession(true);
+    setIsGuest(true);
+    setUser(null);
+    resetDismissedBroadcasts();
+  }, [resetDismissedBroadcasts]);
+
+  const signOut = useCallback(async (): Promise<void> => {
+    const sb = getSupabaseBrowserClient();
+    writeGuestSession(false);
+    setIsGuest(false);
+    setUser(null);
+    try {
+      sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (sb) {
+      await sb.auth.signOut().catch(() => {});
     }
     pushToast({
-      title: nextSignedIn ? `Signed in as ${user.name}` : 'Switched to guest mode',
-      description: nextSignedIn
-        ? 'Squad approvals and join requests are active.'
-        : 'Sign back in anytime from the header.',
+      title: 'Signed out',
+      description: 'Sign in with Google or continue as Guest to browse.',
     });
-  }, [user.signedIn, user.name, pushToast, resetDismissedBroadcasts]);
+  }, [pushToast]);
 
   const updateUserProfile = useCallback(
     (partial: Partial<UserProfile>) => {
-      if (partial.signedIn === true && !user.signedIn) {
-        resetDismissedBroadcasts();
-      }
-      setUser((prev) => ({ ...prev, ...partial }));
+      setUser((prev) => (prev ? { ...prev, ...partial } : prev));
     },
-    [user.signedIn, resetDismissedBroadcasts],
+    [],
   );
 
   const toggleBookmark = useCallback(
@@ -270,10 +428,10 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
 
   const requestJoinSquad = useCallback(
     (squadId: string, note: string, roleRequested: string): boolean => {
-      if (!user.signedIn) {
+      if (!isSignedIn || !user) {
         pushToast({
           title: 'Sign in required',
-          description: 'Activate your profile in the header to request squad membership.',
+          description: 'Continue with Google to request squad membership.',
           variant: 'warning',
         });
         return false;
@@ -317,7 +475,7 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
         squadName: squad.name,
         hackathon: squad.hackathon,
         applicantName: user.name,
-        applicantCollege: user.college,
+        applicantCollege: user.college || 'Independent Builder',
         roleRequested: roleRequested.trim() || squad.lookingFor,
         skills: user.skills,
         note: note.trim() || `Interested in joining ${squad.name} for ${squad.lookingFor}.`,
@@ -333,15 +491,15 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
       });
       return true;
     },
-    [user, squads, outgoingRequests, pushToast],
+    [isSignedIn, user, squads, outgoingRequests, pushToast],
   );
 
   const joinWithCode = useCallback(
     (rawCode: string): { ok: boolean; message: string; squad?: Squad } => {
-      if (!user.signedIn) {
+      if (!isSignedIn || !user) {
         return {
           ok: false,
-          message: 'Sign in from the header before redeeming an invite code.',
+          message: 'Sign in with Google before redeeming an invite code.',
         };
       }
 
@@ -389,7 +547,7 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
           squadName: match.name,
           hackathon: match.hackathon,
           applicantName: user.name,
-          applicantCollege: user.college,
+          applicantCollege: user.college || 'Independent Builder',
           roleRequested: match.lookingFor,
           skills: user.skills,
           note: `Joined directly via invite code ${normalized}.`,
@@ -411,7 +569,7 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
         squad: { ...match, currentSize: match.currentSize + 1 },
       };
     },
-    [user, squads, outgoingRequests, pushToast],
+    [isSignedIn, user, squads, outgoingRequests, pushToast],
   );
 
   const createSquad = useCallback(
@@ -421,8 +579,8 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
         id: `sq-${Date.now()}`,
         name: input.name.trim(),
         hackathon: input.hackathon.trim(),
-        leader: user.name,
-        college: input.college.trim() || user.college,
+        leader: user?.name || 'Squad Lead',
+        college: input.college.trim() || user?.college || 'Independent Builder',
         mode: input.mode,
         currentSize: 1,
         maxSize: input.maxSize,
@@ -443,7 +601,7 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
       });
       return newSquad;
     },
-    [user.name, user.college, pushToast],
+    [user, pushToast],
   );
 
   const handleIncomingRequest = useCallback(
@@ -521,7 +679,12 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
   const value = useMemo<AppContextValue>(
     () => ({
       user,
-      toggleSignIn,
+      isSignedIn,
+      isGuest,
+      authReady,
+      signInWithGoogle,
+      enterGuestMode,
+      signOut,
       updateUserProfile,
       bookmarkedIds,
       toggleBookmark,
@@ -544,7 +707,12 @@ const AppProviderInner: React.FC<{ children: React.ReactNode }> = ({ children })
     }),
     [
       user,
-      toggleSignIn,
+      isSignedIn,
+      isGuest,
+      authReady,
+      signInWithGoogle,
+      enterGuestMode,
+      signOut,
       updateUserProfile,
       bookmarkedIds,
       toggleBookmark,

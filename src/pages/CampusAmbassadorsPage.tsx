@@ -64,7 +64,7 @@ const AmbassadorAvatar: React.FC<{
 };
 
 export const CampusAmbassadorsPage: React.FC = () => {
-  const { user } = useApp();
+  const { user, isSignedIn } = useApp();
   const { ambassadors } = useContent();
   const [query, setQuery] = useState('');
   const [applyOpen, setApplyOpen] = useState(false);
@@ -93,10 +93,10 @@ export const CampusAmbassadorsPage: React.FC = () => {
     const receipt = readAmbassadorReceipt();
     if (receipt) {
       void runStatusLookup(receipt.email, receipt.id, receipt.statusToken);
-    } else if (user.signedIn && user.email) {
+    } else if (isSignedIn && user?.email) {
       void runStatusLookup(user.email);
     }
-  }, [applyOpen, user.signedIn, user.email, runStatusLookup]);
+  }, [applyOpen, isSignedIn, user, runStatusLookup]);
 
   const uniqueCollegeCount = useMemo(
     () =>
@@ -157,7 +157,7 @@ export const CampusAmbassadorsPage: React.FC = () => {
                 compact
                 onRefresh={() => {
                   const receipt = readAmbassadorReceipt();
-                  const target = checkedEmail || receipt?.email || user.email;
+                  const target = checkedEmail || receipt?.email || user?.email;
                   if (target) {
                     void runStatusLookup(
                       target,

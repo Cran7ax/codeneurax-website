@@ -8,7 +8,7 @@ import {
   validateCsrfAndOrigin,
   withErrorBoundary,
 } from '../../server/http.js';
-import { getSupabaseAdmin } from '../../server/supabase.js';
+import { getSupabaseAdmin, RESUMES_BUCKET } from '../../server/supabase.js';
 import { submissionUpdateSchema, uuidSchema } from '../../server/validators.js';
 
 function getQueryParam(req: VercelRequest, key: string): string {
@@ -118,6 +118,51 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
       (eventKey || eventTitle ? 'oldest' : 'newest')) as EventSortOrder;
 
     if (kind === 'applications') {
+      const action = getQueryParam(req, 'action');
+      if (action === 'resume-url') {
+        const appIdCheck = uuidSchema.safeParse(getQueryParam(req, 'id'));
+        if (!appIdCheck.success) {
+          res.status(400).json({ error: 'Valid application ID required.' });
+          return;
+        }
+
+        const { data: appRow, error: appErr } = await supabase
+          .from('applications')
+          .select('id, resume_path, resume_filename')
+          .eq('id', appIdCheck.data)
+          .maybeSingle();
+
+        if (appErr || !appRow || !appRow.resume_path) {
+          res.status(404).json({ error: 'No resume attached to this application.' });
+          return;
+        }
+
+        const { data: signed, error: signErr } = await supabase.storage
+          .from(RESUMES_BUCKET)
+          .createSignedUrl(String(appRow.resume_path), 300);
+
+        if (signErr || !signed?.signedUrl) {
+          res.status(500).json({ error: 'Could not generate temporary resume URL.' });
+          return;
+        }
+
+        await writeAuditLog({
+          actorId: auth.user.id,
+          actorName: auth.user.display_name,
+          actorRole: auth.user.role,
+          action: 'application_resume_viewed',
+          entityType: 'applications',
+          entityId: appIdCheck.data,
+          ipHash: auth.ipHash,
+        });
+
+        res.status(200).json({
+          url: signed.signedUrl,
+          fileName: appRow.resume_filename || 'resume.pdf',
+        });
+        return;
+      }
+
       let query = supabase
         .from('applications')
         .select('*')
@@ -281,8 +326,13 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
         return;
       }
 
+      const sanitizedRows = rows.map(({ resume_path, ...rest }) => ({
+        ...rest,
+        has_resume: Boolean(resume_path),
+      }));
+
       res.status(200).json({
-        items: rows,
+        items: sanitizedRows,
         events: eventsRes.data || [],
       });
       return;
@@ -444,6 +494,85 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
       return;
     }
 
+    if (payload.kind === 'promote-core-team') {
+      const { data: app, error: fetchErr } = await supabase
+        .from('applications')
+        .select('*')
+        .eq('id', payload.applicationId)
+        .maybeSingle();
+
+      if (fetchErr || !app) {
+        res.status(404).json({ error: 'Application not found.' });
+        return;
+      }
+
+      const applicantName = String(app.applicant_name || '').trim();
+      const roleTitle =
+        payload.role_title ||
+        String(app.target_title || '').trim().slice(0, 120) ||
+        'Core Team Member';
+      const department = payload.department || 'Core Team';
+      const college =
+        payload.college || (app.college ? String(app.college).trim().slice(0, 160) : null);
+      const bio =
+        payload.bio ||
+        (app.message ? String(app.message).trim().slice(0, 480) : null);
+      const slug = `team-${toSlugBase(applicantName)}-${String(app.id).slice(0, 6)}`;
+
+      const { data: createdMember, error: teamErr } = await supabase
+        .from('team_members')
+        .upsert(
+          {
+            slug,
+            name: applicantName,
+            role: roleTitle,
+            department,
+            college,
+            bio,
+            initials: buildInitials(applicantName),
+            linkedin_url: app.portfolio_url || null,
+            is_active: true,
+          },
+          { onConflict: 'slug' },
+        )
+        .select('*')
+        .single();
+
+      if (teamErr || !createdMember) {
+        res.status(500).json({ error: 'Failed to promote applicant to Core Team.' });
+        return;
+      }
+
+      const { data: updatedApp, error: appUpdateErr } = await supabase
+        .from('applications')
+        .update({
+          status: 'approved',
+          reviewed_by: auth.user.id,
+        })
+        .eq('id', app.id)
+        .select('*')
+        .single();
+
+      if (appUpdateErr) {
+        res.status(500).json({ error: 'Promoted Core Team member but failed updating application status.' });
+        return;
+      }
+
+      await writeAuditLog({
+        actorId: auth.user.id,
+        actorName: auth.user.display_name,
+        actorRole: auth.user.role,
+        action: 'application_promoted_core_team',
+        entityType: 'applications',
+        entityId: String(app.id),
+        summary: { teamSlug: slug, applicantName, roleTitle },
+        ipHash: auth.ipHash,
+      });
+
+      res.status(200).json({ application: updatedApp, member: createdMember });
+      return;
+    }
+
     if (payload.kind === 'application') {
       const updates: Record<string, unknown> = { reviewed_by: auth.user.id };
       if (payload.status !== undefined) updates.status = payload.status;
@@ -527,10 +656,25 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     }
 
     const table = kind === 'application' ? 'applications' : 'section_inquiries';
+    let existingResumePath: string | null = null;
+    if (kind === 'application') {
+      const { data: appRow } = await supabase
+        .from('applications')
+        .select('resume_path')
+        .eq('id', idCheck.data)
+        .maybeSingle();
+      existingResumePath =
+        appRow && typeof appRow.resume_path === 'string' ? appRow.resume_path : null;
+    }
+
     const { error } = await supabase.from(table).delete().eq('id', idCheck.data);
     if (error) {
       res.status(500).json({ error: 'Failed to delete submission.' });
       return;
+    }
+
+    if (existingResumePath) {
+      await supabase.storage.from(RESUMES_BUCKET).remove([existingResumePath]).catch(() => {});
     }
 
     await writeAuditLog({

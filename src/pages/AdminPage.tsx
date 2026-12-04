@@ -396,6 +396,7 @@ export const AdminPage: React.FC = () => {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-8">
           {resolvedTab === 'overview' ? (
             <AdminOverviewPanel
+              key="overview"
               user={user}
               refreshSignal={refreshSignal}
               onNavigate={setActiveTab}
@@ -405,6 +406,7 @@ export const AdminPage: React.FC = () => {
 
           {resolvedTab === 'applications' ? (
             <ApplicationsPanel
+              key="applications"
               onPasswordResetRequired={handlePasswordResetRequired}
               onDataChanged={handleDataChanged}
             />
@@ -412,6 +414,7 @@ export const AdminPage: React.FC = () => {
 
           {resolvedTab === 'inquiries' ? (
             <InquiriesPanel
+              key="inquiries"
               onPasswordResetRequired={handlePasswordResetRequired}
               onDataChanged={handleDataChanged}
             />
@@ -419,6 +422,7 @@ export const AdminPage: React.FC = () => {
 
           {isContentTab ? (
             <AdminContentManager
+              key={resolvedTab}
               section={resolvedTab as ContentSectionKey}
               onPasswordResetRequired={handlePasswordResetRequired}
               onDataChanged={handleDataChanged}
@@ -427,12 +431,14 @@ export const AdminPage: React.FC = () => {
 
           {resolvedTab === 'roles' && user.role === 'super_admin' ? (
             <RolesAccessPanel
+              key="roles"
               onPasswordResetRequired={handlePasswordResetRequired}
             />
           ) : null}
 
           {resolvedTab === 'security' ? (
             <ProfileSecurityPanel
+              key="security"
               user={user}
               onUserUpdated={(updated) => setUser(updated)}
             />

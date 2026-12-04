@@ -15,10 +15,10 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
   event,
   onClose,
 }) => {
-  const { user, registeredEvents, registerForEvent } = useApp();
-  const [name, setName] = useState(user.name);
-  const [email, setEmail] = useState(user.email);
-  const [college, setCollege] = useState(user.college);
+  const { user, isSignedIn, registeredEvents, registerForEvent } = useApp();
+  const [name, setName] = useState(isSignedIn && user ? user.name : '');
+  const [email, setEmail] = useState(isSignedIn && user ? user.email : '');
+  const [college, setCollege] = useState('');
   const [track, setTrack] = useState('Individual Builder Track');
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -28,11 +28,11 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
     setError('');
     setHoneypot('');
     if (event) {
-      setName(user.name);
-      setEmail(user.email);
-      setCollege(user.college);
+      setName(isSignedIn && user ? user.name : '');
+      setEmail(isSignedIn && user ? user.email : '');
+      setCollege('');
     }
-  }, [event, user.name, user.email, user.college]);
+  }, [event, isSignedIn, user]);
 
   if (!event) return null;
 
@@ -225,6 +225,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
+                      placeholder="Full name"
                       className="cnx-bento-input"
                     />
                   </div>
@@ -236,6 +237,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@college.edu"
                       className="cnx-bento-input"
                     />
                   </div>
@@ -250,6 +252,7 @@ export const EventRegistrationModal: React.FC<EventRegistrationModalProps> = ({
                       type="text"
                       value={college}
                       onChange={(e) => setCollege(e.target.value)}
+                      placeholder="College / University"
                       className="cnx-bento-input"
                     />
                   </div>

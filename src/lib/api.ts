@@ -236,6 +236,8 @@ export async function fetchPublicContent(): Promise<PublicContentResult> {
   }
 }
 
+export type ApplicationTrack = 'ambassador' | 'core-team';
+
 export type PublicAmbassadorStatusValue =
   | 'pending'
   | 'under_review'
@@ -261,11 +263,14 @@ export interface AmbassadorStatusResult {
   error?: string;
 }
 
-const AMBASSADOR_RECEIPT_KEY = 'cnx_ambassador_receipt_v1';
+const RECEIPT_STORAGE_KEYS: Record<ApplicationTrack, string> = {
+  ambassador: 'cnx_ambassador_receipt_v1',
+  'core-team': 'cnx_coreteam_receipt_v1',
+};
 
-export function readAmbassadorReceipt(): AmbassadorReceipt | null {
+export function readApplicationReceipt(track: ApplicationTrack): AmbassadorReceipt | null {
   try {
-    const raw = localStorage.getItem(AMBASSADOR_RECEIPT_KEY);
+    const raw = localStorage.getItem(RECEIPT_STORAGE_KEYS[track]);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<AmbassadorReceipt>;
     if (
@@ -289,12 +294,23 @@ export function readAmbassadorReceipt(): AmbassadorReceipt | null {
   }
 }
 
-export function saveAmbassadorReceipt(receipt: AmbassadorReceipt): void {
+export function saveApplicationReceipt(
+  track: ApplicationTrack,
+  receipt: AmbassadorReceipt,
+): void {
   try {
-    localStorage.setItem(AMBASSADOR_RECEIPT_KEY, JSON.stringify(receipt));
+    localStorage.setItem(RECEIPT_STORAGE_KEYS[track], JSON.stringify(receipt));
   } catch {
     /* ignore storage quota or private mode errors */
   }
+}
+
+export function readAmbassadorReceipt(): AmbassadorReceipt | null {
+  return readApplicationReceipt('ambassador');
+}
+
+export function saveAmbassadorReceipt(receipt: AmbassadorReceipt): void {
+  saveApplicationReceipt('ambassador', receipt);
 }
 
 export async function submitPublicForm(payload: Record<string, unknown>): Promise<{
@@ -350,14 +366,16 @@ export async function submitPublicForm(payload: Record<string, unknown>): Promis
   }
 }
 
-export async function fetchAmbassadorApplicationStatus(params: {
+export async function fetchApplicationStatus(params: {
+  track: ApplicationTrack;
   email: string;
   id?: string;
   statusToken?: string;
 }): Promise<AmbassadorStatusResult> {
   try {
     const qs = new URLSearchParams({
-      action: 'ambassador-status',
+      action: 'application-status',
+      track: params.track,
       email: params.email.trim(),
     });
     if (params.id && params.statusToken) {
@@ -411,6 +429,22 @@ export async function fetchAmbassadorApplicationStatus(params: {
       error: 'Network error',
     };
   }
+}
+
+export async function fetchAmbassadorApplicationStatus(params: {
+  email: string;
+  id?: string;
+  statusToken?: string;
+}): Promise<AmbassadorStatusResult> {
+  return fetchApplicationStatus({ track: 'ambassador', ...params });
+}
+
+export async function getAdminResumeSignedUrl(
+  applicationId: string,
+): Promise<{ url: string; fileName: string }> {
+  return adminFetch<{ url: string; fileName: string }>(
+    `/api/admin/submissions?kind=applications&action=resume-url&id=${encodeURIComponent(applicationId)}`,
+  );
 }
 
 // ----------------------------------------------------------------------------
