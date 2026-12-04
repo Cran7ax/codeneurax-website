@@ -35,7 +35,7 @@ import {
   RolesAccessPanel,
 } from '../components/admin/AdminOperationsPanels';
 import { useContent } from '../context/ContentContext';
-import { AdminUserSession, adminFetch } from '../lib/api';
+import { AdminUserSession, adminFetch, onAdminUnauthorized } from '../lib/api';
 
 interface NavGroup {
   heading: string;
@@ -43,7 +43,7 @@ interface NavGroup {
     key: AdminTabKey;
     label: string;
     icon: React.ReactNode;
-    superAdminOnly?: boolean;
+    primaryOnly?: boolean;
   }[];
 }
 
@@ -79,7 +79,7 @@ const NAV_GROUPS: NavGroup[] = [
         key: 'roles',
         label: 'Roles & Access',
         icon: <Shield size={16} />,
-        superAdminOnly: true,
+        primaryOnly: true,
       },
       { key: 'security', label: 'Profile & Security', icon: <KeyRound size={16} /> },
     ],
@@ -99,6 +99,7 @@ export const AdminPage: React.FC = () => {
   const { refreshContent } = useContent();
   const [bootstrapping, setBootstrapping] = useState(true);
   const [user, setUser] = useState<AdminUserSession | null>(null);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTabKey>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
@@ -145,6 +146,14 @@ export const AdminPage: React.FC = () => {
     void syncSession();
   }, [syncSession]);
 
+  useEffect(() => {
+    return onAdminUnauthorized(() => {
+      setUser(null);
+      setActiveTab('overview');
+      setSessionNotice('Your admin session expired or was revoked. Sign in again to continue.');
+    });
+  }, []);
+
   const handleLogout = async () => {
     try {
       await adminFetch('/api/admin/auth', {
@@ -155,6 +164,7 @@ export const AdminPage: React.FC = () => {
       /* ignore network issues when tearing down client session */
     }
     setUser(null);
+    setSessionNotice(null);
     setActiveTab('overview');
   };
 
@@ -181,7 +191,9 @@ export const AdminPage: React.FC = () => {
   if (!user) {
     return (
       <AdminLoginScreen
+        notice={sessionNotice}
         onAuthenticated={(loggedInUser) => {
+          setSessionNotice(null);
           setUser(loggedInUser);
           setActiveTab('overview');
         }}
@@ -228,7 +240,7 @@ export const AdminPage: React.FC = () => {
         <nav aria-label="Admin sections" className="space-y-5">
           {NAV_GROUPS.map((group) => {
             const visibleItems = group.items.filter(
-              (item) => !item.superAdminOnly || user.role === 'super_admin',
+              (item) => !item.primaryOnly || user.role === 'super_admin',
             );
             if (visibleItems.length === 0) return null;
 
@@ -354,7 +366,7 @@ export const AdminPage: React.FC = () => {
               <p className="text-[11px] text-[#858899]">
                 Signed in as{' '}
                 <span className="font-semibold text-[#A0AAFF]">
-                  {user.role === 'super_admin' ? 'Super Admin' : 'Editor'}
+                  {user.role === 'super_admin' ? 'Primary Admin' : 'Editor'}
                 </span>
               </p>
             </div>

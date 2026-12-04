@@ -66,6 +66,16 @@ export async function createAdminSession(
     throw new Error(`Failed to create session: ${error?.message ?? 'unknown error'}`);
   }
 
+  // Opportunistic cleanup of expired sessions (>24h past expiry)
+  if (Math.random() < 0.1) {
+    const expiredBefore = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await supabase
+      .from('admin_sessions')
+      .delete()
+      .lt('expires_at', expiredBefore)
+      .then(undefined, () => {});
+  }
+
   res.setHeader('Set-Cookie', buildSessionCookie(SESSION_COOKIE_NAME, rawToken, req, SESSION_TTL_SECONDS));
   return { sessionId: data.id as string };
 }

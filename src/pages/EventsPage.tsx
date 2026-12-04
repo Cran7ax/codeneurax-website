@@ -15,6 +15,7 @@ export const EventsPage: React.FC = () => {
   const { events: allEvents, upcomingEvents, completedEvents } = useContent();
   const [filter, setFilter] = useState<GalleryFilter>('All');
   const [selectedEvent, setSelectedEvent] = useState<CnxEvent | null>(null);
+  const [heroImgBroken, setHeroImgBroken] = useState(false);
 
   const filteredEvents = useMemo(() => {
     if (filter === 'All') return allEvents;
@@ -69,14 +70,21 @@ export const EventsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-6 relative min-h-[260px] overflow-hidden group">
-              <img
-                src="/images/ai-sparks-closing.jpg"
-                alt="AI Sparks 2026 at Marwadi University"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-              />
+            <div className="lg:col-span-6 relative min-h-[260px] overflow-hidden group bg-gradient-to-br from-[#141726] via-[#10121B] to-[#0B0C12]">
+              {!heroImgBroken ? (
+                <img
+                  src="/images/ai-sparks-closing.jpg"
+                  alt="AI Sparks 2026 at Marwadi University"
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => setHeroImgBroken(true)}
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-xs font-semibold uppercase tracking-[0.18em] text-[#7D88C4]">
+                  AI Sparks ’26
+                </div>
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-[#16161B]/80 via-transparent to-transparent" />
               <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between text-xs font-medium text-white">
                 <span>360+ Attendees · 2 Days</span>

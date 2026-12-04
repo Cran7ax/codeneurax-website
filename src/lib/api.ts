@@ -457,6 +457,21 @@ export function extractErrorCode(body: unknown): string | undefined {
   return undefined;
 }
 
+const unauthorizedListeners = new Set<() => void>();
+
+export function onAdminUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
+export function notifyAdminUnauthorized(): void {
+  for (const listener of unauthorizedListeners) {
+    listener();
+  }
+}
+
 export class AdminRequestError extends Error {
   status: number;
   code?: string;
@@ -517,6 +532,15 @@ export async function adminFetch<T>(url: string, init: RequestInit = {}): Promis
   }
 
   if (!res.ok) {
+    const isLoginAttempt =
+      url === '/api/admin/auth' &&
+      method === 'POST' &&
+      typeof init.body === 'string' &&
+      init.body.includes('"login"');
+    if (res.status === 401 && !isLoginAttempt) {
+      notifyAdminUnauthorized();
+    }
+
     const fallback = `Request failed (${res.status})`;
     const bodyObj =
       parsedBody && typeof parsedBody === 'object'

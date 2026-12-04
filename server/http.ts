@@ -7,6 +7,11 @@ function firstHeader(value: string | string[] | undefined): string {
 }
 
 export function getClientIp(req: VercelRequest): string {
+  const vercelForwarded = firstHeader(req.headers['x-vercel-forwarded-for']);
+  if (vercelForwarded) {
+    const first = vercelForwarded.split(',')[0]?.trim();
+    if (first) return first;
+  }
   const xff = firstHeader(req.headers['x-forwarded-for']);
   if (xff) {
     const first = xff.split(',')[0]?.trim();
@@ -192,4 +197,24 @@ export function csvEscape(value: unknown): string {
   const raw = String(value ?? '').replace(/\r?\n/g, ' ');
   const safe = /^(?:[=+\-@\t\r]|\s+[=+\-@])/.test(raw) ? `'${raw}` : raw;
   return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export function withErrorBoundary(
+  fn: (req: VercelRequest, res: VercelResponse) => Promise<void>,
+  isAdmin = true,
+): (req: VercelRequest, res: VercelResponse) => Promise<void> {
+  return async (req, res) => {
+    try {
+      await fn(req, res);
+    } catch (err) {
+      console.error(
+        '[CNX API error]',
+        err instanceof Error ? err.message : 'Unexpected server error',
+      );
+      if (!res.headersSent) {
+        setSecurityHeaders(res, isAdmin);
+        res.status(500).json({ error: 'An internal server error occurred.' });
+      }
+    }
+  };
 }

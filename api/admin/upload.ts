@@ -6,6 +6,7 @@ import {
   readJsonBody,
   sendMethodNotAllowed,
   validateCsrfAndOrigin,
+  withErrorBoundary,
 } from '../../server/http.js';
 import { MAX_IMAGE_BYTES, validateImageBuffer } from '../../server/imageValidation.js';
 import { getSupabaseAdmin, MEDIA_BUCKET } from '../../server/supabase.js';
@@ -19,7 +20,7 @@ export const config = {
   },
 };
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   const auth = await requireAdmin(req, res);
   if (!auth) return;
 
@@ -95,3 +96,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     bytes: validated.buffer.length,
   });
 }
+
+export default withErrorBoundary(handler, true);

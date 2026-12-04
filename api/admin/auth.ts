@@ -22,6 +22,7 @@ import {
   sendMethodNotAllowed,
   setSecurityHeaders,
   validateCsrfAndOrigin,
+  withErrorBoundary,
 } from '../../server/http.js';
 import { checkRateLimit, clearAttempts, recordAttempt } from '../../server/rateLimit.js';
 import { getSupabaseAdmin, hasSupabaseConfig } from '../../server/supabase.js';
@@ -39,7 +40,7 @@ interface AdminAuthRow {
   last_login_at: string | null;
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   setSecurityHeaders(res, true);
 
   if (!hasSupabaseConfig()) {
@@ -306,3 +307,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     },
   });
 }
+
+export default withErrorBoundary(handler, true);

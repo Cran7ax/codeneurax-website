@@ -14,10 +14,12 @@ import { AdminRequestError, AdminUserSession, adminFetch } from '../../lib/api';
 
 interface AdminLoginScreenProps {
   onAuthenticated: (user: AdminUserSession) => void;
+  notice?: string | null;
 }
 
 export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
   onAuthenticated,
+  notice,
 }) => {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -75,7 +77,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
             Back to CodeNeuraX
           </Link>
           <span className="text-[11px] font-medium tracking-[0.12em] uppercase text-[#5E6273]">
-            Operator Access
+            Restricted Access
           </span>
         </div>
 
@@ -101,17 +103,17 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
               Admin Console
             </h1>
             <p className="mt-1.5 max-w-[290px] text-[13px] leading-relaxed text-[#8C90A1]">
-              Sign in with your assigned operator name to manage site content and team roles.
+              Sign in with your username and password to manage site content and team roles.
             </p>
           </div>
 
-          {error ? (
+          {error || notice ? (
             <div
               role="alert"
               className="mb-5 flex items-start gap-2.5 rounded-2xl border border-rose-500/30 bg-rose-950/35 px-3.5 py-3 text-xs leading-relaxed text-rose-200"
             >
               <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-300" />
-              <span>{error}</span>
+              <span>{error || notice}</span>
             </div>
           ) : null}
 
@@ -121,16 +123,17 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
                 htmlFor="cnx-admin-name"
                 className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9A9EB0]"
               >
-                Operator Name
+                Username
               </label>
               <input
                 id="cnx-admin-name"
+                name="username"
                 type="text"
                 autoComplete="username"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Super Admin"
+                placeholder="Username"
                 className="cnx-auth-input"
               />
             </div>
@@ -145,12 +148,13 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({
               <div className="relative">
                 <input
                   id="cnx-admin-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
+                  placeholder="Password"
                   className="cnx-auth-input pr-11"
                 />
                 <button

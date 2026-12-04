@@ -6,6 +6,7 @@ import {
   readJsonBody,
   sendMethodNotAllowed,
   validateCsrfAndOrigin,
+  withErrorBoundary,
 } from '../../server/http.js';
 import { getSupabaseAdmin } from '../../server/supabase.js';
 import {
@@ -19,7 +20,7 @@ const FIRST_LOGIN_RESET_REASON =
 const ADMIN_RESET_REASON =
   'Your password was reset by Super Admin. Set a new private password to continue.';
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   const auth = await requireAdmin(req, res, { requireSuperAdmin: true });
   if (!auth) return;
 
@@ -292,3 +293,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   sendMethodNotAllowed(res, ['GET', 'POST', 'PATCH', 'DELETE']);
 }
+
+export default withErrorBoundary(handler, true);

@@ -6,6 +6,7 @@ import {
   readJsonBody,
   sendMethodNotAllowed,
   validateCsrfAndOrigin,
+  withErrorBoundary,
 } from '../../server/http.js';
 import { getSupabaseAdmin, MEDIA_BUCKET } from '../../server/supabase.js';
 import {
@@ -85,7 +86,7 @@ function readQueryString(req: VercelRequest, key: string): string {
   return typeof val === 'string' ? val.trim() : '';
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   const auth = await requireAdmin(req, res);
   if (!auth) return;
 
@@ -342,3 +343,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   sendMethodNotAllowed(res, ['GET', 'POST', 'PATCH', 'DELETE']);
 }
+
+export default withErrorBoundary(handler, true);

@@ -32,6 +32,7 @@ import {
   adminFetch,
   extractErrorCode,
   extractErrorMessage,
+  notifyAdminUnauthorized,
 } from '../../lib/api';
 import {
   AdminField,
@@ -228,6 +229,9 @@ async function downloadCsvWithCredentials(url: string, filename: string) {
     credentials: 'include',
   });
   if (!res.ok) {
+    if (res.status === 401) {
+      notifyAdminUnauthorized();
+    }
     const rawText = await res.text().catch(() => '');
     let parsedBody: unknown = null;
     if (rawText.trim()) {
@@ -373,7 +377,7 @@ export const AdminOverviewPanel: React.FC<{
       <div className="cnx-clay-dark-static flex flex-col justify-between gap-4 rounded-[26px] border border-white/[0.08] p-6 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#8B92FF]">
-            {user.role === 'super_admin' ? 'Super Admin Workspace' : 'Editor Workspace'}
+            {user.role === 'super_admin' ? 'Primary Admin Workspace' : 'Editor Workspace'}
           </p>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
             Hello {user.name}
@@ -2154,7 +2158,7 @@ export const RolesAccessPanel: React.FC<{
             Roles & Access Control
           </h2>
           <p className="mt-0.5 text-xs text-[#8C8F9F]">
-            Super Admin exclusively creates editors, issues temporary onboarding credentials,
+            Only the Primary Admin creates editors, issues temporary onboarding credentials,
             and revokes access.
           </p>
         </div>
@@ -2240,7 +2244,7 @@ export const RolesAccessPanel: React.FC<{
                         : 'border-white/10 bg-white/[0.05] text-[#C6C8D4]'
                     }`}
                   >
-                    {acct.role === 'super_admin' ? 'Super Admin' : 'Editor'}
+                    {acct.role === 'super_admin' ? 'Primary Admin' : 'Editor'}
                   </span>
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -2592,7 +2596,7 @@ export const ProfileSecurityPanel: React.FC<{
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-base font-bold text-white">{user.name}</span>
           <span className="rounded-full border border-[#4353FF]/40 bg-[#4353FF]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#9CA6FF]">
-            {user.role === 'super_admin' ? 'Super Admin' : 'Editor'}
+            {user.role === 'super_admin' ? 'Primary Admin' : 'Editor'}
           </span>
         </div>
         <p className="text-[#9093A4]">

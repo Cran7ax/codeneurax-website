@@ -35,6 +35,12 @@ function TeamMemberCard({
   member: TeamMember;
   isClone: boolean;
 }) {
+  const [imgBroken, setImgBroken] = useState(false);
+
+  useEffect(() => {
+    setImgBroken(false);
+  }, [member.avatar]);
+
   return (
     <a
       href={member.linkedinUrl || undefined}
@@ -46,13 +52,14 @@ function TeamMemberCard({
       className="group w-full h-full min-h-[256px] rounded-[24px] cnx-clay-dark p-6 sm:p-7 flex flex-col items-center text-center justify-between gap-5 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4353FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E0E10]"
     >
       <div className="w-24 h-24 aspect-square rounded-full overflow-hidden ring-1 ring-white/[0.14] group-hover:ring-white/[0.28] transition-all duration-300 shadow-[0_12px_26px_rgba(0,0,0,0.55)] shrink-0">
-        {member.avatar ? (
+        {member.avatar && !imgBroken ? (
           <img
             src={member.avatar}
             alt={member.name}
             loading="lazy"
             decoding="async"
             draggable={false}
+            onError={() => setImgBroken(true)}
             className="w-full h-full object-cover object-top cnx-portrait-grade group-hover:scale-[1.06] pointer-events-none"
           />
         ) : (

@@ -34,6 +34,35 @@ const PROCESS_STEPS = [
   },
 ];
 
+const AmbassadorAvatar: React.FC<{
+  src?: string;
+  alt: string;
+  initials: string;
+}> = ({ src, alt, initials }) => {
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    setBroken(false);
+  }, [src]);
+
+  return (
+    <div className="w-20 h-20 rounded-full overflow-hidden bg-[#151722] text-white ring-1 ring-black/[0.08] group-hover:ring-black/[0.2] transition-all duration-300 shadow-[inset_0_2px_4px_rgba(255,255,255,0.16),0_12px_24px_-8px_rgba(14,14,16,0.38)] flex items-center justify-center text-xl font-extrabold tracking-tight">
+      {src && !broken ? (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          onError={() => setBroken(true)}
+          className="w-full h-full object-cover object-top"
+        />
+      ) : (
+        initials
+      )}
+    </div>
+  );
+};
+
 export const CampusAmbassadorsPage: React.FC = () => {
   const { user } = useApp();
   const { ambassadors } = useContent();
@@ -195,19 +224,11 @@ export const CampusAmbassadorsPage: React.FC = () => {
               const cardBody = (
                 <>
                   <div className="flex flex-col items-center">
-                    <div className="w-20 h-20 rounded-full overflow-hidden bg-[#151722] text-white ring-1 ring-black/[0.08] group-hover:ring-black/[0.2] transition-all duration-300 shadow-[inset_0_2px_4px_rgba(255,255,255,0.16),0_12px_24px_-8px_rgba(14,14,16,0.38)] flex items-center justify-center text-xl font-extrabold tracking-tight">
-                      {amb.avatarUrl ? (
-                        <img
-                          src={amb.avatarUrl}
-                          alt={amb.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover object-top"
-                        />
-                      ) : (
-                        amb.initials
-                      )}
-                    </div>
+                    <AmbassadorAvatar
+                      src={amb.avatarUrl}
+                      alt={amb.name}
+                      initials={amb.initials}
+                    />
 
                     <h3 className="mt-5 text-base font-bold text-[#0E0E10] tracking-tight inline-flex items-center gap-1 group-hover:text-[#4353FF] transition-colors">
                       <span>{amb.name}</span>

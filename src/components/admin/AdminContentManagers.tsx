@@ -537,6 +537,12 @@ const ContentRowCard: React.FC<{
       : { label: 'Hidden', tone: 'muted' };
   }
 
+  const [thumbBroken, setThumbBroken] = useState(false);
+
+  useEffect(() => {
+    setThumbBroken(false);
+  }, [thumb]);
+
   const toneClass =
     badge.tone === 'green'
       ? 'border-emerald-400/25 bg-emerald-500/12 text-emerald-300'
@@ -554,8 +560,13 @@ const ContentRowCard: React.FC<{
         section === 'events' ||
         section === 'library' ? (
           <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0E0E10] text-xs font-bold text-[#B4B4C2]">
-            {thumb ? (
-              <img src={thumb} alt={title} className="h-full w-full object-cover" />
+            {thumb && !thumbBroken ? (
+              <img
+                src={thumb}
+                alt={title}
+                onError={() => setThumbBroken(true)}
+                className="h-full w-full object-cover"
+              />
             ) : (
               initials || title.slice(0, 2).toUpperCase()
             )}
