@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
+import { ContrastGlyph } from '../ui/ContrastGlyph';
 import { useApp } from '../../context/AppContext';
 import { useScrollLock, useSmoothScroll } from '../../context/ScrollContext';
 import { EDITORIAL_EASE } from '../ui/MotionPrimitives';
@@ -564,11 +565,12 @@ export const Navbar: React.FC = () => {
                         <div className="mt-1.5 pt-1.5 border-t border-white/[0.08] space-y-1">
                           <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg">
                             <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-200">
-                              {fullDarkMode ? (
-                                <Moon className="w-3.5 h-3.5 text-[#93C5FD]" strokeWidth={1.75} />
-                              ) : (
-                                <Sun className="w-3.5 h-3.5 text-neutral-400" strokeWidth={1.75} />
-                              )}
+                              <ContrastGlyph
+                                active={fullDarkMode}
+                                className={`w-3.5 h-3.5 ${
+                                  fullDarkMode ? 'text-[#93C5FD]' : 'text-neutral-400'
+                                }`}
+                              />
                               <span>Dark mode</span>
                             </span>
 
@@ -608,34 +610,13 @@ export const Navbar: React.FC = () => {
                   </AnimatePresence>
                 </div>
               ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={fullDarkMode}
-                    aria-label="Toggle full dark mode"
-                    title={fullDarkMode ? 'Switch to light contrast bands' : 'Switch to full dark mode'}
-                    onClick={toggleFullDarkMode}
-                    className={`p-2 rounded-xl border transition-colors ${
-                      fullDarkMode
-                        ? 'border-white/20 bg-white/[0.08] text-[#93C5FD] hover:bg-white/[0.14]'
-                        : 'border-white/[0.1] bg-white/[0.04] text-neutral-300 hover:text-white hover:bg-white/[0.1]'
-                    }`}
-                  >
-                    {fullDarkMode ? (
-                      <Moon className="w-4 h-4" strokeWidth={1.75} />
-                    ) : (
-                      <Sun className="w-4 h-4" strokeWidth={1.75} />
-                    )}
-                  </button>
-                  <Link
-                    to="/login"
-                    state={{ from: `${location.pathname}${location.search}${location.hash}` }}
-                    className="cnx-clay-btn-white px-4 py-2 rounded-xl text-[13.5px] font-semibold"
-                  >
-                    Sign In
-                  </Link>
-                </div>
+                <Link
+                  to="/login"
+                  state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+                  className="cnx-clay-btn-white px-4 py-2 rounded-xl text-[13.5px] font-semibold"
+                >
+                  Sign In
+                </Link>
               )}
             </div>
 
@@ -906,11 +887,12 @@ export const Navbar: React.FC = () => {
 
                 <div className="pt-5 border-t border-white/[0.08] flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-2 text-sm font-medium text-neutral-200">
-                    {fullDarkMode ? (
-                      <Moon className="w-4 h-4 text-[#93C5FD]" strokeWidth={1.75} />
-                    ) : (
-                      <Sun className="w-4 h-4 text-neutral-400" strokeWidth={1.75} />
-                    )}
+                    <ContrastGlyph
+                      active={fullDarkMode}
+                      className={`w-4 h-4 ${
+                        fullDarkMode ? 'text-[#93C5FD]' : 'text-neutral-400'
+                      }`}
+                    />
                     <span>Dark mode</span>
                   </span>
                   <button

@@ -1,5 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useApp } from '../../context/AppContext';
+import { ContrastGlyph } from '../ui/ContrastGlyph';
 
 const FOOTER_SOCIALS = [
   { label: 'WhatsApp', href: 'https://chat.whatsapp.com/FLV7r3tU8bO4tHhS2eD42x' },
@@ -9,6 +11,8 @@ const FOOTER_SOCIALS = [
 ];
 
 export const Footer: React.FC = () => {
+  const { fullDarkMode, toggleFullDarkMode } = useApp();
+
   return (
     <footer className="bg-[#08080A] text-white border-t border-white/[0.08] pt-16 sm:pt-20 overflow-hidden">
       <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
@@ -156,9 +160,50 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Meta Strip */}
-        <div className="py-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-neutral-500">
-          <p>© {new Date().getFullYear()} CodeNeuraX. All rights reserved.</p>
-          <p>Associated with Marwadi University, Rajkot, Gujarat.</p>
+        <div className="py-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-neutral-500">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p>© {new Date().getFullYear()} CodeNeuraX. All rights reserved.</p>
+            <span aria-hidden="true" className="hidden sm:inline text-white/15">·</span>
+            <p>Associated with Marwadi University, Rajkot, Gujarat.</p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Surface theme"
+            className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.08] bg-[#111217] p-[3px] shrink-0"
+          >
+            <span className="pl-2 pr-1 text-neutral-400">
+              <ContrastGlyph active={fullDarkMode} className="w-3.5 h-3.5" />
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (fullDarkMode) toggleFullDarkMode();
+              }}
+              aria-pressed={!fullDarkMode}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                !fullDarkMode
+                  ? 'bg-white/[0.11] text-white'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              Light
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!fullDarkMode) toggleFullDarkMode();
+              }}
+              aria-pressed={fullDarkMode}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                fullDarkMode
+                  ? 'bg-[#4353FF]/25 text-[#A5B4FC] border border-[#6374FF]/30'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              Dark
+            </button>
+          </div>
         </div>
       </div>
 

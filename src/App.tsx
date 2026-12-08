@@ -6,6 +6,11 @@ import { useSmoothScroll } from './context/ScrollContext';
 import { Layout } from './components/layout/Layout';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { EDITORIAL_EASE } from './components/ui/MotionPrimitives';
+import { SiteIntroCurtain } from './components/ui/SiteIntroCurtain';
+import {
+  LoginTransitionProvider,
+  useLoginTransition,
+} from './components/ui/LoginTransitionContext';
 import { HomePage } from './pages/HomePage';
 import {
   loadAiSparksPage,
@@ -52,6 +57,12 @@ function AnimatedRoutes() {
   const navigate = useNavigate();
   const { authReady, isSignedIn, isGuest } = useApp();
   const { scrollToTopInstant, scrollToElement, syncScrollLayout } = useSmoothScroll();
+  const {
+    isTransitioning,
+    shouldAnimateEntry,
+    consumePendingReveal,
+    consumeEntryAnimation,
+  } = useLoginTransition();
   const prevPathRef = useRef(location.pathname);
 
   const isAdminRoute = location.pathname.startsWith('/admin');
@@ -63,6 +74,7 @@ function AnimatedRoutes() {
 
   useEffect(() => {
     if (!authReady || !isSignedIn || isAdminRoute) return;
+    consumePendingReveal();
     try {
       const pendingRedirect = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
       if (
@@ -120,6 +132,8 @@ function AnimatedRoutes() {
     }
   }
 
+  const seamlessFromLogin = isTransitioning || shouldAnimateEntry;
+
   return (
     <AnimatePresence
       mode="wait"
@@ -132,18 +146,36 @@ function AnimatedRoutes() {
     >
       <motion.div
         key={location.pathname}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.34, ease: EDITORIAL_EASE },
+        className={seamlessFromLogin ? 'overflow-x-clip' : undefined}
+        initial={seamlessFromLogin ? { opacity: 1, scale: 1.024 } : { opacity: 0, y: 10 }}
+        animate={
+          seamlessFromLogin
+            ? {
+                opacity: 1,
+                scale: 1,
+                transition: { duration: 0.72, ease: EDITORIAL_EASE },
+              }
+            : {
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.34, ease: EDITORIAL_EASE },
+              }
+        }
+        onAnimationComplete={() => {
+          syncScrollLayout();
+          if (shouldAnimateEntry) {
+            consumeEntryAnimation();
+          }
         }}
-        onAnimationComplete={syncScrollLayout}
-        exit={{
-          opacity: 0,
-          y: -5,
-          transition: { duration: 0.18, ease: EDITORIAL_EASE },
-        }}
+        exit={
+          seamlessFromLogin
+            ? { opacity: 1, transition: { duration: 0 } }
+            : {
+                opacity: 0,
+                y: -5,
+                transition: { duration: 0.18, ease: EDITORIAL_EASE },
+              }
+        }
       >
         <Suspense fallback={<div className="min-h-screen bg-[#0E0E10]" />}>
           <Routes location={location}>
@@ -166,15 +198,23 @@ function AnimatedRoutes() {
   );
 }
 
+function SiteIntroGate() {
+  const { pathname } = useLocation();
+  return <SiteIntroCurtain disabled={pathname.startsWith('/admin')} />;
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ErrorBoundary>
         <AppProvider>
           <BrowserRouter>
-            <Layout>
-              <AnimatedRoutes />
-            </Layout>
+            <LoginTransitionProvider>
+              <SiteIntroGate />
+              <Layout>
+                <AnimatedRoutes />
+              </Layout>
+            </LoginTransitionProvider>
           </BrowserRouter>
         </AppProvider>
       </ErrorBoundary>
