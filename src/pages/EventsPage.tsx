@@ -147,9 +147,9 @@ export const EventsPage: React.FC = () => {
                         {evt.speaker ? evt.speaker : evt.category}
                       </span>
 
-                      {evt.internalRoute === '/aispark' ? (
+                      {evt.internalRoute?.startsWith('/') ? (
                         <Link
-                          to="/aispark"
+                          to={evt.internalRoute}
                           className="inline-flex items-center gap-1 font-semibold text-[#0E0E10] hover:text-[#4353FF] shrink-0 transition-colors"
                         >
                           <span>Open Microsite</span>

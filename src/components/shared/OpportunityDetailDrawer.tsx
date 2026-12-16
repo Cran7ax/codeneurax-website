@@ -53,7 +53,7 @@ export const OpportunityDetailDrawer: React.FC<OpportunityDetailDrawerProps> = (
             <a
               href={item.externalUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="group cnx-clay-btn-primary inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-semibold"
             >
               <span>{item.ctaLabel}</span>

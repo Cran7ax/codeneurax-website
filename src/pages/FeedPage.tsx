@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Bookmark, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useContent } from '../context/ContentContext';
+import { useQuerySyncedTab } from '../lib/useQuerySyncedTab';
 import type { OpportunityCategory, OpportunityItem } from '../types';
 import { OpportunityDetailDrawer } from '../components/shared/OpportunityDetailDrawer';
 import { HeroMount, RevealBlock } from '../components/ui/MotionPrimitives';
@@ -9,10 +10,38 @@ import { SlidingTabs } from '../components/ui/SlidingTabs';
 
 type FeedCategory = 'All' | 'Saved' | OpportunityCategory;
 
+const FEED_TAB_PARAM_MAP: Record<string, FeedCategory> = {
+  all: 'All',
+  saved: 'Saved',
+  hackathons: 'Hackathons',
+  hackathon: 'Hackathons',
+  internships: 'Internships',
+  internship: 'Internships',
+  workshops: 'Workshops',
+  workshop: 'Workshops',
+  'tech updates': 'Tech Updates',
+  'tech-updates': 'Tech Updates',
+  tech_updates: 'Tech Updates',
+  techupdates: 'Tech Updates',
+};
+
+const FEED_CATEGORY_TO_PARAM: Record<FeedCategory, string | null> = {
+  All: null,
+  Saved: 'saved',
+  Hackathons: 'hackathons',
+  Internships: 'internships',
+  Workshops: 'workshops',
+  'Tech Updates': 'tech-updates',
+};
+
 export const FeedPage: React.FC = () => {
   const { bookmarkedIds, toggleBookmark } = useApp();
   const { opportunities } = useContent();
-  const [activeCategory, setActiveCategory] = useState<FeedCategory>('All');
+  const [activeCategory, handleCategoryChange] = useQuerySyncedTab<FeedCategory>(
+    FEED_TAB_PARAM_MAP,
+    FEED_CATEGORY_TO_PARAM,
+    'All',
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItem, setSelectedItem] = useState<OpportunityItem | null>(null);
 
@@ -84,7 +113,7 @@ export const FeedPage: React.FC = () => {
             <SlidingTabs
               options={tabOptions}
               value={activeCategory}
-              onChange={setActiveCategory}
+              onChange={handleCategoryChange}
             />
 
             <div className="relative w-full lg:w-80">
@@ -186,7 +215,7 @@ export const FeedPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveCategory('All');
+                  handleCategoryChange('All');
                   setSearchQuery('');
                 }}
                 className="cnx-clay-btn-dark px-5 py-2.5 rounded-xl text-xs font-semibold"

@@ -3,6 +3,7 @@ import { ArrowUpRight, Download, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useContent } from '../context/ContentContext';
 import { LEETCODE_COMPANY_ROWS } from '../data/library';
+import { useQuerySyncedTab } from '../lib/useQuerySyncedTab';
 import type { LibraryCategory, LibraryResource } from '../types';
 import { Drawer } from '../components/ui/Drawer';
 import { Modal } from '../components/ui/Modal';
@@ -15,10 +16,29 @@ const LIBRARY_TABS: LibraryCategory[] = [
   'Problem Statements',
 ];
 
+const LIBRARY_TAB_PARAM_MAP: Record<string, LibraryCategory> = {
+  pyqs: 'Previous Year Questions',
+  pyq: 'Previous Year Questions',
+  'previous-year-questions': 'Previous Year Questions',
+  notes: 'Notes',
+  'problem-statements': 'Problem Statements',
+  problems: 'Problem Statements',
+};
+
+const LIBRARY_CATEGORY_TO_PARAM: Record<LibraryCategory, string | null> = {
+  'Previous Year Questions': null,
+  Notes: 'notes',
+  'Problem Statements': 'problem-statements',
+};
+
 export const LibraryPage: React.FC = () => {
   const { pushToast } = useApp();
   const { libraryResources } = useContent();
-  const [activeTab, setActiveTab] = useState<LibraryCategory>('Previous Year Questions');
+  const [activeTab, handleTabChange] = useQuerySyncedTab<LibraryCategory>(
+    LIBRARY_TAB_PARAM_MAP,
+    LIBRARY_CATEGORY_TO_PARAM,
+    'Previous Year Questions',
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [previewResource, setPreviewResource] = useState<LibraryResource | null>(null);
   const [leetcodeModalOpen, setLeetcodeModalOpen] = useState(false);
@@ -123,7 +143,7 @@ export const LibraryPage: React.FC = () => {
           <div className="pb-6 border-b border-black/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <SlidingTabs
               value={activeTab}
-              onChange={setActiveTab}
+              onChange={handleTabChange}
               options={LIBRARY_TABS.map((tab) => ({
                 id: tab,
                 label: tab,
@@ -229,7 +249,7 @@ export const LibraryPage: React.FC = () => {
                   <a
                     href={previewResource.resourceUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="cnx-bento-btn-muted inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold"
                   >
                     <span>Open Link</span>
@@ -397,7 +417,7 @@ export const LibraryPage: React.FC = () => {
                       <a
                         href={row.url}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-[#4353FF] hover:text-[#0E111B] font-semibold transition-colors"
                       >
                         <span>LeetCode</span>

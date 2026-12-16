@@ -248,7 +248,7 @@ export const AiSparksPage: React.FC = () => {
                       <a
                         href={spk.linkedinUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-xs font-medium text-neutral-500 hover:text-white inline-flex items-center gap-1"
                       >
                         LinkedIn

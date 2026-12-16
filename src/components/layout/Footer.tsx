@@ -1,10 +1,12 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { useSmoothScroll } from '../../context/ScrollContext';
 import { ContrastGlyph } from '../ui/ContrastGlyph';
+import { WHATSAPP_CHANNEL_URL } from '../ui/WhatsAppJoinModal';
 
 const FOOTER_SOCIALS = [
-  { label: 'WhatsApp', href: 'https://chat.whatsapp.com/FLV7r3tU8bO4tHhS2eD42x' },
+  { label: 'WhatsApp', href: WHATSAPP_CHANNEL_URL },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/company/codeneurax' },
   { label: 'Instagram', href: 'https://www.instagram.com/codeneurax' },
   { label: 'Unstop', href: 'https://unstop.com' },
@@ -12,6 +14,15 @@ const FOOTER_SOCIALS = [
 
 export const Footer: React.FC = () => {
   const { fullDarkMode, toggleFullDarkMode } = useApp();
+  const { pathname } = useLocation();
+  const { scrollToTopSmooth } = useSmoothScroll();
+
+  const handleSameRouteClick = (targetTo: string) => {
+    const targetPath = targetTo.split('?')[0].split('#')[0];
+    if (pathname === targetPath) {
+      scrollToTopSmooth();
+    }
+  };
 
   return (
     <footer className="bg-[#08080A] text-white border-t border-white/[0.08] pt-16 sm:pt-20 overflow-hidden">
@@ -19,7 +30,11 @@ export const Footer: React.FC = () => {
         {/* Top Row: Brand + Community Summary | Bare Horizontal Links */}
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-8 pb-11 border-b border-white/[0.08]">
           <div className="max-w-sm">
-            <Link to="/" className="inline-flex items-center gap-2.5 group">
+            <Link
+              to="/"
+              onClick={() => handleSameRouteClick('/')}
+              className="inline-flex items-center gap-2.5 group"
+            >
               <img
                 src="/images/codeneurax-mark.png"
                 alt="CodeNeuraX"
@@ -41,7 +56,7 @@ export const Footer: React.FC = () => {
                 key={item.label}
                 href={item.href}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-sm font-medium text-neutral-400 hover:text-white transition-colors"
               >
                 {item.label}
@@ -58,22 +73,38 @@ export const Footer: React.FC = () => {
             </p>
             <ul className="space-y-2.5 text-sm text-neutral-300">
               <li>
-                <Link to="/feed" className="hover:text-white transition-colors">
+                <Link
+                  to="/feed"
+                  onClick={() => handleSameRouteClick('/feed')}
+                  className="hover:text-white transition-colors"
+                >
                   Opportunity Feed
                 </Link>
               </li>
               <li>
-                <Link to="/buddykid" className="hover:text-white transition-colors">
+                <Link
+                  to="/buddykid"
+                  onClick={() => handleSameRouteClick('/buddykid')}
+                  className="hover:text-white transition-colors"
+                >
                   BuddyKid
                 </Link>
               </li>
               <li>
-                <Link to="/campus-ambassadors" className="hover:text-white transition-colors">
+                <Link
+                  to="/campus-ambassadors"
+                  onClick={() => handleSameRouteClick('/campus-ambassadors')}
+                  className="hover:text-white transition-colors"
+                >
                   Campus Ambassadors
                 </Link>
               </li>
               <li>
-                <Link to="/work-with-us" className="hover:text-white transition-colors">
+                <Link
+                  to="/work-with-us"
+                  onClick={() => handleSameRouteClick('/work-with-us')}
+                  className="hover:text-white transition-colors"
+                >
                   Work With Us
                 </Link>
               </li>
@@ -86,12 +117,20 @@ export const Footer: React.FC = () => {
             </p>
             <ul className="space-y-2.5 text-sm text-neutral-300">
               <li>
-                <Link to="/aispark" className="hover:text-white transition-colors">
+                <Link
+                  to="/aispark"
+                  onClick={() => handleSameRouteClick('/aispark')}
+                  className="hover:text-white transition-colors"
+                >
                   AI Sparks ’26
                 </Link>
               </li>
               <li>
-                <Link to="/events" className="hover:text-white transition-colors">
+                <Link
+                  to="/events"
+                  onClick={() => handleSameRouteClick('/events')}
+                  className="hover:text-white transition-colors"
+                >
                   All CNX Events
                 </Link>
               </li>
@@ -104,22 +143,38 @@ export const Footer: React.FC = () => {
             </p>
             <ul className="space-y-2.5 text-sm text-neutral-300">
               <li>
-                <Link to="/" className="hover:text-white transition-colors">
+                <Link
+                  to="/"
+                  onClick={() => handleSameRouteClick('/')}
+                  className="hover:text-white transition-colors"
+                >
                   Overview
                 </Link>
               </li>
               <li>
-                <Link to="/library" className="hover:text-white transition-colors">
+                <Link
+                  to="/library"
+                  onClick={() => handleSameRouteClick('/library')}
+                  className="hover:text-white transition-colors"
+                >
                   CNX Library
                 </Link>
               </li>
               <li>
-                <Link to="/library" className="hover:text-white transition-colors">
+                <Link
+                  to="/library?tab=pyqs"
+                  onClick={() => handleSameRouteClick('/library?tab=pyqs')}
+                  className="hover:text-white transition-colors"
+                >
                   GATE CS &amp; DA PYQs
                 </Link>
               </li>
               <li>
-                <Link to="/services" className="hover:text-white transition-colors">
+                <Link
+                  to="/services"
+                  onClick={() => handleSameRouteClick('/services')}
+                  className="hover:text-white transition-colors"
+                >
                   Services
                 </Link>
               </li>
@@ -143,7 +198,7 @@ export const Footer: React.FC = () => {
                 <a
                   href="https://codeneurax.in"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="hover:text-white transition-colors"
                 >
                   codeneurax.in
@@ -167,10 +222,18 @@ export const Footer: React.FC = () => {
             <p>Associated with Marwadi University, Rajkot, Gujarat.</p>
             <span aria-hidden="true" className="hidden sm:inline text-white/15">·</span>
             <nav aria-label="Legal" className="inline-flex items-center gap-3.5">
-              <Link to="/privacy" className="text-neutral-400 hover:text-white transition-colors">
+              <Link
+                to="/privacy"
+                onClick={() => handleSameRouteClick('/privacy')}
+                className="text-neutral-400 hover:text-white transition-colors"
+              >
                 Privacy
               </Link>
-              <Link to="/terms" className="text-neutral-400 hover:text-white transition-colors">
+              <Link
+                to="/terms"
+                onClick={() => handleSameRouteClick('/terms')}
+                className="text-neutral-400 hover:text-white transition-colors"
+              >
                 Terms
               </Link>
             </nav>

@@ -138,7 +138,7 @@ export const BroadcastToast: React.FC = () => {
                       <a
                         href={activeBroadcast.ctaUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="group inline-flex items-center gap-1 text-xs font-semibold text-[#93C5FD] hover:text-white transition-colors"
                       >
                         <span>{activeBroadcast.ctaLabel}</span>

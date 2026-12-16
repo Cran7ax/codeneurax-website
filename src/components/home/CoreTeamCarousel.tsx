@@ -45,7 +45,7 @@ function TeamMemberCard({
     <a
       href={member.linkedinUrl || undefined}
       target={member.linkedinUrl ? '_blank' : undefined}
-      rel={member.linkedinUrl ? 'noreferrer' : undefined}
+      rel={member.linkedinUrl ? 'noopener noreferrer' : undefined}
       tabIndex={isClone ? -1 : undefined}
       aria-hidden={isClone || undefined}
       onDragStart={(e) => e.preventDefault()}

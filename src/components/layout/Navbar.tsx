@@ -6,7 +6,7 @@ import { ContrastGlyph } from '../ui/ContrastGlyph';
 import { useApp } from '../../context/AppContext';
 import { useScrollLock, useSmoothScroll } from '../../context/ScrollContext';
 import { EDITORIAL_EASE } from '../ui/MotionPrimitives';
-import { WhatsAppJoinModal } from '../ui/WhatsAppJoinModal';
+import { WHATSAPP_CHANNEL_URL } from '../ui/WhatsAppJoinModal';
 import { preloadRoute } from '../../routes/preload';
 
 type MegaMenuKey = 'community' | 'events' | null;
@@ -61,7 +61,6 @@ export const Navbar: React.FC = () => {
   const [menuDirection, setMenuDirection] = useState<number>(0);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
   const hoverTimeoutRef = useRef<number | null>(null);
@@ -138,7 +137,7 @@ export const Navbar: React.FC = () => {
     setProfileOpen(false);
     setMobileOpen(false);
     setHoveredNav(null);
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.search, location.hash]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -485,13 +484,14 @@ export const Navbar: React.FC = () => {
 
             {/* Right: Actions + Auth + Dark Mode */}
             <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setWhatsAppOpen(true)}
-                className="cnx-clay-btn-primary px-4 py-2 rounded-xl text-[13.5px] font-medium"
+              <a
+                href={WHATSAPP_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cnx-clay-btn-primary inline-flex items-center justify-center px-4 py-2 rounded-xl text-[13.5px] font-medium"
               >
                 Join WhatsApp
-              </button>
+              </a>
 
               {isSignedIn && user ? (
                 <div className="relative">
@@ -541,6 +541,7 @@ export const Navbar: React.FC = () => {
                         <div className="space-y-0.5">
                           <Link
                             to="/buddykid"
+                            onClick={() => setProfileOpen(false)}
                             className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors"
                           >
                             <span>BuddyKid</span>
@@ -552,7 +553,8 @@ export const Navbar: React.FC = () => {
                           </Link>
 
                           <Link
-                            to="/feed"
+                            to="/feed?tab=saved"
+                            onClick={() => setProfileOpen(false)}
                             className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-neutral-300 hover:text-white hover:bg-white/[0.06] transition-colors"
                           >
                             <span>Saved opportunities</span>
@@ -622,13 +624,14 @@ export const Navbar: React.FC = () => {
 
             {/* Mobile Controls */}
             <div className="flex lg:hidden items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setWhatsAppOpen(true)}
-                className="cnx-clay-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-medium"
+              <a
+                href={WHATSAPP_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cnx-clay-btn-primary inline-flex items-center justify-center px-3.5 py-1.5 rounded-xl text-xs font-medium"
               >
                 Join WhatsApp
-              </button>
+              </a>
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
@@ -836,6 +839,7 @@ export const Navbar: React.FC = () => {
                       <Link
                         key={l.to}
                         to={l.to}
+                        onClick={() => setMobileOpen(false)}
                         className="flex items-center justify-between py-2.5 text-sm font-medium text-neutral-200 hover:text-white"
                       >
                         <span>{l.label}</span>
@@ -850,6 +854,7 @@ export const Navbar: React.FC = () => {
                   <div className="space-y-1">
                     <Link
                       to="/aispark"
+                      onClick={() => setMobileOpen(false)}
                       className="flex items-center justify-between py-2.5 text-sm font-medium text-neutral-200 hover:text-white"
                     >
                       <span>AI Sparks ’26</span>
@@ -857,6 +862,7 @@ export const Navbar: React.FC = () => {
                     </Link>
                     <Link
                       to="/events"
+                      onClick={() => setMobileOpen(false)}
                       className="flex items-center justify-between py-2.5 text-sm font-medium text-neutral-200 hover:text-white"
                     >
                       <span>All CNX Events</span>
@@ -870,6 +876,7 @@ export const Navbar: React.FC = () => {
                   <div className="space-y-1">
                     <Link
                       to="/library"
+                      onClick={() => setMobileOpen(false)}
                       className="flex items-center justify-between py-2.5 text-sm font-medium text-neutral-200 hover:text-white"
                     >
                       <span>Library</span>
@@ -877,6 +884,7 @@ export const Navbar: React.FC = () => {
                     </Link>
                     <Link
                       to="/services"
+                      onClick={() => setMobileOpen(false)}
                       className="flex items-center justify-between py-2.5 text-sm font-medium text-neutral-200 hover:text-white"
                     >
                       <span>Services</span>
@@ -918,6 +926,19 @@ export const Navbar: React.FC = () => {
                   </button>
                 </div>
 
+                {isSignedIn && user ? (
+                  <div className="pt-5 border-t border-white/[0.08] space-y-1">
+                    <Link
+                      to="/feed?tab=saved"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-between py-2 text-sm font-medium text-neutral-200 hover:text-white"
+                    >
+                      <span>Saved opportunities</span>
+                      <span className="text-xs text-neutral-400">{bookmarkedIds.length}</span>
+                    </Link>
+                  </div>
+                ) : null}
+
                 <div className="pt-5 border-t border-white/[0.08] flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-white">
@@ -951,8 +972,6 @@ export const Navbar: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
-
-      <WhatsAppJoinModal open={whatsAppOpen} onClose={() => setWhatsAppOpen(false)} />
     </>
   );
 };

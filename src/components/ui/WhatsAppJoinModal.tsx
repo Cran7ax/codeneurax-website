@@ -3,6 +3,9 @@ import { ArrowUpRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Modal } from './Modal';
 
+export const WHATSAPP_CHANNEL_URL =
+  'https://www.whatsapp.com/channel/0029VbC93H2HVvTiyyFL9C0Y';
+
 interface WhatsAppJoinModalProps {
   open: boolean;
   onClose: () => void;
@@ -15,7 +18,7 @@ const WHATSAPP_GROUPS = [
     description: 'Speaker clinics and cross-campus collaboration.',
     members: '7,000+',
     featured: true,
-    href: 'https://chat.whatsapp.com/FLV7r3tU8bO4tHhS2eD42x',
+    href: WHATSAPP_CHANNEL_URL,
   },
   {
     id: 'wa-opportunities',
@@ -23,7 +26,7 @@ const WHATSAPP_GROUPS = [
     description: 'Verified hackathons, SDE roles, and fellowships.',
     members: '2,400+',
     featured: false,
-    href: 'https://chat.whatsapp.com/FLV7r3tU8bO4tHhS2eD42x',
+    href: WHATSAPP_CHANNEL_URL,
   },
   {
     id: 'wa-challenges',
@@ -31,7 +34,7 @@ const WHATSAPP_GROUPS = [
     description: 'Daily threads, problem breakdowns, and reviews.',
     members: '1,900+',
     featured: false,
-    href: 'https://chat.whatsapp.com/FLV7r3tU8bO4tHhS2eD42x',
+    href: WHATSAPP_CHANNEL_URL,
   },
   {
     id: 'wa-ai-robotics',
@@ -39,7 +42,7 @@ const WHATSAPP_GROUPS = [
     description: 'AI Sparks labs, workflows, and LLM notes.',
     members: '1,650+',
     featured: false,
-    href: 'https://chat.whatsapp.com/FLV7r3tU8bO4tHhS2eD42x',
+    href: WHATSAPP_CHANNEL_URL,
   },
 ];
 
@@ -48,7 +51,7 @@ export const WhatsAppJoinModal: React.FC<WhatsAppJoinModalProps> = ({ open, onCl
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
 
   const handleCopyInvite = (id: string, name: string) => {
-    navigator.clipboard?.writeText('https://codeneurax.in/whatsapp').catch(() => {});
+    navigator.clipboard?.writeText(WHATSAPP_CHANNEL_URL).catch(() => {});
     setCopiedId(id);
     pushToast({
       title: 'Invite link copied',
@@ -127,7 +130,7 @@ export const WhatsAppJoinModal: React.FC<WhatsAppJoinModalProps> = ({ open, onCl
               <a
                 href={group.href}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 onClick={() =>
                   pushToast({
                     title: `Opening ${group.name}`,

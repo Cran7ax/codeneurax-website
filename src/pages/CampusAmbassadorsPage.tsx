@@ -267,7 +267,7 @@ export const CampusAmbassadorsPage: React.FC = () => {
                     <a
                       href={amb.linkedinUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="group h-full rounded-[26px] cnx-clay-light p-7 flex flex-col items-center text-center justify-between gap-5"
                     >
                       {cardBody}

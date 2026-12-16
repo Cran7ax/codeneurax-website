@@ -19,7 +19,7 @@ import { RoleApplicationModal } from '../components/shared/RoleApplicationModal'
 import { DraggableMarquee } from '../components/ui/DraggableMarquee';
 import { HeroMount, RevealBlock } from '../components/ui/MotionPrimitives';
 import { PartnerLogoMark } from '../components/ui/PartnerLogoMark';
-import { WhatsAppJoinModal } from '../components/ui/WhatsAppJoinModal';
+import { WHATSAPP_CHANNEL_URL } from '../components/ui/WhatsAppJoinModal';
 
 interface PhotoBubble {
   id: string;
@@ -179,7 +179,6 @@ export const HomePage: React.FC = () => {
   const { user, isSignedIn, pushToast, squads } = useApp();
   const { teamMembers } = useContent();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const [roleModalTarget, setRoleModalTarget] = useState<{
     id: string;
     title: string;
@@ -328,14 +327,15 @@ export const HomePage: React.FC = () => {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <button
-                type="button"
-                onClick={() => setWhatsAppOpen(true)}
+              <a
+                href={WHATSAPP_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="cnx-clay-btn-white inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl text-sm font-semibold"
               >
                 Join Us
                 <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-              </button>
+              </a>
 
               <Link
                 to="/events"
@@ -1056,7 +1056,6 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      <WhatsAppJoinModal open={whatsAppOpen} onClose={() => setWhatsAppOpen(false)} />
       <RoleApplicationModal
         open={Boolean(roleModalTarget)}
         roleId={roleModalTarget?.id || 'role-campus-ambassador-2027'}
