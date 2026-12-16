@@ -121,7 +121,7 @@ export const AdminField: React.FC<AdminFieldProps> = ({
 );
 
 export const adminInputClass =
-  'w-full rounded-2xl border border-white/[0.09] bg-[#16171F] px-3.5 py-2.5 text-sm text-white placeholder-[#5D6070] outline-none transition focus:border-[#4353FF]/80';
+  'w-full rounded-xl border border-white/[0.09] bg-[#14151A] px-3.5 py-2.5 text-sm text-white placeholder-[#5D6070] outline-none transition focus:border-white/30';
 
 export const AdminToggleSwitch: React.FC<{
   label: string;
@@ -129,7 +129,7 @@ export const AdminToggleSwitch: React.FC<{
   checked: boolean;
   onChange: (next: boolean) => void;
 }> = ({ label, description, checked, onChange }) => (
-  <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#16171F]/80 px-4 py-3">
+  <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#14151A] px-4 py-3">
     <div>
       <p className="text-sm font-medium text-white">{label}</p>
       {description ? (
@@ -142,7 +142,7 @@ export const AdminToggleSwitch: React.FC<{
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
-        checked ? 'cnx-prism-switch-on' : 'bg-white/15'
+        checked ? 'bg-[#4353FF]' : 'bg-white/15'
       }`}
     >
       <span
@@ -212,7 +212,7 @@ export const AdminModalDialog: React.FC<{
       onClick={onClose}
     >
       <div
-        className={`cnx-clay-dark-static max-h-[90dvh] w-full ${maxWidthClass} flex flex-col overflow-hidden rounded-[26px] border border-white/[0.11] text-white shadow-2xl`}
+        className={`bg-[#121318] max-h-[90dvh] w-full ${maxWidthClass} flex flex-col overflow-hidden rounded-2xl border border-white/[0.1] text-white shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 flex items-start justify-between gap-4 border-b border-white/[0.08] px-6 py-4">

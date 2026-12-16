@@ -6,7 +6,7 @@ import { useSmoothScroll } from './context/ScrollContext';
 import { Layout } from './components/layout/Layout';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { EDITORIAL_EASE } from './components/ui/MotionPrimitives';
-import { SiteIntroCurtain } from './components/ui/SiteIntroCurtain';
+import { PageRouteSkeleton } from './components/ui/Skeleton';
 import {
   LoginTransitionProvider,
   useLoginTransition,
@@ -19,7 +19,9 @@ import {
   loadEventsPage,
   loadFeedPage,
   loadLibraryPage,
+  loadPrivacyPage,
   loadServicesPage,
+  loadTermsPage,
   loadWorkWithUsPage,
 } from './routes/preload';
 
@@ -31,6 +33,8 @@ const CampusAmbassadorsPage = lazy(loadCampusAmbassadorsPage);
 const BuddyKidPage = lazy(loadBuddyKidPage);
 const ServicesPage = lazy(loadServicesPage);
 const LibraryPage = lazy(loadLibraryPage);
+const PrivacyPage = lazy(loadPrivacyPage);
+const TermsPage = lazy(loadTermsPage);
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
@@ -49,6 +53,8 @@ const ROUTE_TITLES: Record<string, string> = {
   '/buddykid': 'BuddyKid Squads | CodeNeuraX',
   '/services': 'Services | CodeNeuraX',
   '/library': 'Library | CodeNeuraX',
+  '/privacy': 'Privacy Policy | CodeNeuraX',
+  '/terms': 'Terms of Service | CodeNeuraX',
   '/admin': 'Admin Console | CodeNeuraX',
 };
 
@@ -58,6 +64,7 @@ function AnimatedRoutes() {
   const { authReady, isSignedIn, isGuest } = useApp();
   const { scrollToTopInstant, scrollToElement, syncScrollLayout } = useSmoothScroll();
   const {
+    phase: transitionPhase,
     isTransitioning,
     shouldAnimateEntry,
     consumePendingReveal,
@@ -67,6 +74,8 @@ function AnimatedRoutes() {
 
   const isAdminRoute = location.pathname.startsWith('/admin');
   const isLoginRoute = location.pathname === '/login' || location.pathname.startsWith('/login/');
+  const isPublicLegalRoute =
+    location.pathname === '/privacy' || location.pathname === '/terms';
 
   useEffect(() => {
     document.title = ROUTE_TITLES[location.pathname] || 'CodeNeuraX';
@@ -91,7 +100,16 @@ function AnimatedRoutes() {
     } catch {
       /* ignore */
     }
-  }, [authReady, isSignedIn, isAdminRoute, location.pathname, location.search, location.hash, navigate]);
+  }, [
+    authReady,
+    isSignedIn,
+    isAdminRoute,
+    consumePendingReveal,
+    location.pathname,
+    location.search,
+    location.hash,
+    navigate,
+  ]);
 
   useEffect(() => {
     const pathChanged = prevPathRef.current !== location.pathname;
@@ -106,13 +124,13 @@ function AnimatedRoutes() {
     return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash, scrollToElement]);
 
-  // Never gate /admin behind user login
-  if (!isAdminRoute) {
+  // Never gate /admin or public legal pages behind user login
+  if (!isAdminRoute && !isPublicLegalRoute) {
     if (!authReady) {
       return (
         <div
           aria-busy="true"
-          className="min-h-screen bg-[#090A0F] flex items-center justify-center"
+          className="min-h-screen bg-[#0E0E10] flex items-center justify-center"
         >
           <div className="h-7 w-7 rounded-full border-2 border-white/20 border-t-[#4353FF] animate-spin" />
         </div>
@@ -132,12 +150,12 @@ function AnimatedRoutes() {
     }
   }
 
-  const seamlessFromLogin = isTransitioning || shouldAnimateEntry;
+  const seamlessFromLogin = !isLoginRoute && (isTransitioning || shouldAnimateEntry);
+  const awaitingRevealLift = seamlessFromLogin && transitionPhase === 'cover';
 
   return (
     <AnimatePresence
       mode="wait"
-      initial={false}
       onExitComplete={() => {
         if (!location.hash) {
           scrollToTopInstant();
@@ -146,38 +164,52 @@ function AnimatedRoutes() {
     >
       <motion.div
         key={location.pathname}
-        className={seamlessFromLogin ? 'overflow-x-clip' : undefined}
-        initial={seamlessFromLogin ? { opacity: 1, scale: 1.024 } : { opacity: 0, y: 10 }}
+        style={seamlessFromLogin ? { willChange: 'transform, opacity' } : undefined}
+        initial={
+          isLoginRoute
+            ? { opacity: 0, y: 12 }
+            : seamlessFromLogin
+              ? { opacity: 0, y: 10 }
+              : { opacity: 0, y: 12 }
+        }
         animate={
-          seamlessFromLogin
-            ? {
-                opacity: 1,
-                scale: 1,
-                transition: { duration: 0.72, ease: EDITORIAL_EASE },
-              }
-            : {
+          awaitingRevealLift
+            ? { opacity: 0, y: 10 }
+            : seamlessFromLogin
+              ? {
                 opacity: 1,
                 y: 0,
-                transition: { duration: 0.34, ease: EDITORIAL_EASE },
+                transition: {
+                  opacity: { duration: 0.62, delay: 0.08, ease: 'easeOut' },
+                  y: { duration: 0.58, delay: 0.06, ease: EDITORIAL_EASE },
+                },
+              }
+              : {
+                opacity: 1,
+                y: 0,
+                transition: {
+                  opacity: { duration: 0.6, ease: 'easeOut' },
+                  y: { duration: 0.54, ease: EDITORIAL_EASE },
+                },
               }
         }
         onAnimationComplete={() => {
           syncScrollLayout();
-          if (shouldAnimateEntry) {
+          if (!isLoginRoute && shouldAnimateEntry) {
             consumeEntryAnimation();
           }
         }}
         exit={
-          seamlessFromLogin
+          isTransitioning && isLoginRoute
             ? { opacity: 1, transition: { duration: 0 } }
             : {
-                opacity: 0,
-                y: -5,
-                transition: { duration: 0.18, ease: EDITORIAL_EASE },
-              }
+              opacity: 0,
+              y: -5,
+              transition: { duration: 0.18, ease: EDITORIAL_EASE },
+            }
         }
       >
-        <Suspense fallback={<div className="min-h-screen bg-[#0E0E10]" />}>
+        <Suspense fallback={<PageRouteSkeleton />}>
           <Routes location={location}>
             <Route path="/" element={<HomePage />} />
             <Route path="/feed" element={<FeedPage />} />
@@ -188,6 +220,8 @@ function AnimatedRoutes() {
             <Route path="/buddykid" element={<BuddyKidPage />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/library" element={<LibraryPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -198,11 +232,6 @@ function AnimatedRoutes() {
   );
 }
 
-function SiteIntroGate() {
-  const { pathname } = useLocation();
-  return <SiteIntroCurtain disabled={pathname.startsWith('/admin')} />;
-}
-
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -210,7 +239,6 @@ export function App() {
         <AppProvider>
           <BrowserRouter>
             <LoginTransitionProvider>
-              <SiteIntroGate />
               <Layout>
                 <AnimatedRoutes />
               </Layout>

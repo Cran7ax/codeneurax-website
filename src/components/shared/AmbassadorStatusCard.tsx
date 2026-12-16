@@ -13,6 +13,7 @@ import type {
   ApplicationTrack,
   PublicAmbassadorStatusValue,
 } from '../../lib/api';
+import { StatusCardSkeleton } from '../ui/Skeleton';
 
 interface AmbassadorStatusCardProps {
   track?: ApplicationTrack;
@@ -139,10 +140,7 @@ export const AmbassadorStatusCard: React.FC<AmbassadorStatusCardProps> = ({
   return (
     <div className={containerClass}>
       {loading && !foundStatus ? (
-        <div className="flex items-center gap-2.5 text-xs font-medium py-1">
-          <Loader2 className={`w-4 h-4 animate-spin ${isDark ? 'text-[#60A5FA]' : 'text-[#4353FF]'}`} />
-          <span className={mutedText}>Checking latest {trackLabel} application status...</span>
-        </div>
+        <StatusCardSkeleton tone={isDark ? 'dark' : 'light'} />
       ) : foundStatus && meta && StatusIcon ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">

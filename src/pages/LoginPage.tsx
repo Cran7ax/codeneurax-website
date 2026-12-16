@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   LOGIN_TRANSITION_PENDING_KEY,
   useLoginTransition,
 } from '../components/ui/LoginTransitionContext';
+import { EDITORIAL_EASE } from '../components/ui/MotionPrimitives';
 
 export const LoginPage: React.FC = () => {
   const { signInWithGoogle, enterGuestMode, isSignedIn, pushToast } = useApp();
@@ -28,6 +30,16 @@ export const LoginPage: React.FC = () => {
       navigate(targetPath, { replace: true });
     }
   }, [isSignedIn, isTransitioning, navigate, targetPath]);
+
+  // Pre-decode primary hero stage photo while user is on /login so entering / triggers zero decode stutter
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => {
+      const preloadImg = new Image();
+      preloadImg.src = '/images/ai-sparks-stage.jpg';
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const handleGoogleLogin = async () => {
     if (googleBusy || isTransitioning) return;
@@ -74,10 +86,18 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full grid grid-cols-1 lg:grid-cols-2 bg-[#13141A] text-white overflow-x-clip">
-      {/* Left Half: Pure Obsidian Auth Column matching Epidemic Sound structure */}
+    <div className="min-h-[100dvh] w-full grid grid-cols-1 lg:grid-cols-2 bg-[#0E0E10] text-white overflow-x-clip">
+      {/* Left Half: Obsidian Auth Column aligned cleanly to --color-dark-canvas (#0E0E10) */}
       <main className="cnx-login-left flex flex-col justify-center px-7 sm:px-12 lg:px-16 py-10">
-        <div className="w-full max-w-[336px] mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            opacity: { duration: 0.72, ease: 'easeOut' },
+            y: { duration: 0.64, ease: EDITORIAL_EASE },
+          }}
+          className="w-full max-w-[336px] mx-auto"
+        >
           {/* Compact Left-Aligned Brand Lockup */}
           <div className="flex items-center gap-2 mb-7">
             {!logoBroken ? (
@@ -164,28 +184,43 @@ export const LoginPage: React.FC = () => {
               Continue as Guest
             </button>
           </div>
-        </div>
+
+          <div className="mt-6 flex items-center gap-3 text-[11.5px] text-[#6E7385]">
+            <Link to="/privacy" className="transition-colors hover:text-[#B8BCCB]">
+              Privacy
+            </Link>
+            <span aria-hidden="true" className="text-white/15">
+              ·
+            </span>
+            <Link to="/terms" className="transition-colors hover:text-[#B8BCCB]">
+              Terms
+            </Link>
+          </div>
+        </motion.div>
       </main>
 
       {/* Right Half: Full-Bleed Edge-to-Edge CodeNeuraX Fluted Optical Prism Artwork */}
-      <aside
+      <motion.aside
         aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.85, delay: 0.08, ease: 'easeOut' }}
         className="cnx-login-art-stage relative hidden lg:block overflow-hidden"
       >
         {/* Seamless Soft-Blended Light Fields Refracted Through Fluted Glass */}
         <div className="pointer-events-none absolute -inset-12 blur-[68px] scale-105">
           <div
-            className="absolute top-[2%] left-[14%] h-[420px] w-[420px] rounded-full opacity-95"
+            className="absolute top-[2%] left-[14%] h-[420px] w-[420px] rounded-full opacity-80"
             style={{
               background:
-                'radial-gradient(circle at 42% 38%, #FFFFFF 0%, #93C5FD 32%, #2F7CF6 64%, rgba(30, 58, 138, 0) 88%)',
+                'radial-gradient(circle at 42% 38%, #DBEAFE 0%, #60A5FA 34%, #2F7CF6 66%, rgba(30, 58, 138, 0) 88%)',
             }}
           />
           <div
-            className="absolute top-[20%] right-[2%] h-[460px] w-[460px] rounded-full opacity-90"
+            className="absolute top-[20%] right-[2%] h-[460px] w-[460px] rounded-full opacity-80"
             style={{
               background:
-                'radial-gradient(circle at 46% 42%, #F9A8D4 0%, #E1498A 46%, #4353FF 78%, transparent 94%)',
+                'radial-gradient(circle at 46% 42%, #F472B6 0%, #E1498A 46%, #4353FF 78%, transparent 94%)',
             }}
           />
           <div
@@ -213,31 +248,17 @@ export const LoginPage: React.FC = () => {
           }}
         />
 
-        {/* Fluted Optical Glass Ribs */}
+        {/* Fluted Optical Glass Ribs — pure CSS gradients without live SVG filter cost */}
         <div className="cnx-login-fluted-glass pointer-events-none absolute inset-0" />
 
-        {/* Subtle Photographic Film Grain & Vignette Depth */}
-        <svg
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06] mix-blend-overlay"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <filter id="cnx-login-grain">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.78"
-              numOctaves="3"
-              stitchTiles="stitch"
-            />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#cnx-login-grain)" />
-        </svg>
+        {/* Soft Edge Vignette Depth */}
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             boxShadow: 'inset 24px 0 60px -24px rgba(10, 12, 24, 0.55)',
           }}
         />
-      </aside>
+      </motion.aside>
     </div>
   );
 };

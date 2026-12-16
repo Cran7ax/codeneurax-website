@@ -161,10 +161,19 @@ export const Footer: React.FC = () => {
 
         {/* Meta Strip */}
         <div className="py-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-neutral-500">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
             <p>© {new Date().getFullYear()} CodeNeuraX. All rights reserved.</p>
             <span aria-hidden="true" className="hidden sm:inline text-white/15">·</span>
             <p>Associated with Marwadi University, Rajkot, Gujarat.</p>
+            <span aria-hidden="true" className="hidden sm:inline text-white/15">·</span>
+            <nav aria-label="Legal" className="inline-flex items-center gap-3.5">
+              <Link to="/privacy" className="text-neutral-400 hover:text-white transition-colors">
+                Privacy
+              </Link>
+              <Link to="/terms" className="text-neutral-400 hover:text-white transition-colors">
+                Terms
+              </Link>
+            </nav>
           </div>
 
           <div
@@ -207,20 +216,26 @@ export const Footer: React.FC = () => {
         </div>
       </div>
 
-      {/* Full-Width Responsive Vector Wordmark with Atmospheric Background Image & Bottom Dissolve */}
-      <div className="w-full max-w-[1440px] mx-auto px-2 sm:px-6 pb-3 sm:pb-5 pt-2 select-none">
+      {/* Full-Width Responsive Vector Wordmark with Architectural Diagonal Hatch & Bottom Dissolve */}
+      <div className="w-full max-w-[1440px] mx-auto px-2 sm:px-6 pb-4 sm:pb-6 pt-2 select-none">
         <svg
-          viewBox="0 0 1200 185"
-          className="w-full h-auto block select-none overflow-visible"
+          viewBox="0 0 1200 228"
+          className="w-full h-auto block select-none"
           role="img"
           aria-label="CodeNeuraX"
         >
           <defs>
+            <linearGradient id="cnx-footer-base-tone" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3B3D45" />
+              <stop offset="60%" stopColor="#26282E" />
+              <stop offset="100%" stopColor="#141519" />
+            </linearGradient>
+
             <pattern
               id="cnx-footer-hatch"
               width="7"
               height="7"
-              patternTransform="rotate(-24)"
+              patternTransform="rotate(42)"
               patternUnits="userSpaceOnUse"
             >
               <line
@@ -228,55 +243,75 @@ export const Footer: React.FC = () => {
                 y1="0"
                 x2="0"
                 y2="7"
-                stroke="rgba(255, 255, 255, 0.08)"
+                stroke="rgba(8, 8, 10, 0.42)"
+                strokeWidth="2.4"
+              />
+              <line
+                x1="3.5"
+                y1="0"
+                x2="3.5"
+                y2="7"
+                stroke="rgba(255, 255, 255, 0.04)"
                 strokeWidth="1"
               />
             </pattern>
 
             <pattern
-              id="cnx-footer-photo"
+              id="cnx-footer-surface"
               patternUnits="userSpaceOnUse"
+              x="0"
+              y="0"
               width="1200"
-              height="185"
+              height="228"
             >
-              <image
-                href="/images/ai-sparks-stage.jpg"
-                x="0"
-                y="-115"
-                width="1200"
-                height="430"
-                preserveAspectRatio="xMidYMid slice"
-                style={{ filter: 'grayscale(30%) contrast(1.12)' }}
-              />
-              <rect width="1200" height="185" fill="url(#cnx-footer-hatch)" />
+              <rect width="1200" height="228" fill="url(#cnx-footer-base-tone)" />
+              <rect width="1200" height="228" fill="url(#cnx-footer-hatch)" />
             </pattern>
 
-            <linearGradient id="cnx-footer-fade" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="white" stopOpacity="0.54" />
-              <stop offset="52%" stopColor="white" stopOpacity="0.26" />
-              <stop offset="100%" stopColor="white" stopOpacity="0.06" />
+            <linearGradient
+              id="cnx-footer-fade"
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="30"
+              x2="0"
+              y2="196"
+            >
+              <stop offset="0%" stopColor="white" stopOpacity="0.96" />
+              <stop offset="35%" stopColor="white" stopOpacity="0.72" />
+              <stop offset="68%" stopColor="white" stopOpacity="0.34" />
+              <stop offset="90%" stopColor="white" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="white" stopOpacity="0" />
             </linearGradient>
 
-            <mask id="cnx-wordmark-mask">
-              <rect x="0" y="0" width="1200" height="185" fill="url(#cnx-footer-fade)" />
+            <mask
+              id="cnx-wordmark-mask"
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="1200"
+              height="228"
+            >
+              <rect x="0" y="0" width="1200" height="228" fill="url(#cnx-footer-fade)" />
             </mask>
           </defs>
 
-          <text
-            x="600"
-            y="156"
-            textAnchor="middle"
-            fill="url(#cnx-footer-photo)"
+          <g
             mask="url(#cnx-wordmark-mask)"
-            fontFamily="'Manrope', sans-serif"
-            fontWeight="800"
-            fontSize="178"
-            letterSpacing="-6"
-            textLength="1168"
-            lengthAdjust="spacing"
+            transform="translate(600 112) scale(1, 1.18) translate(-600 -112)"
           >
-            CodeNeuraX
-          </text>
+            <text
+              x="600"
+              y="182"
+              textAnchor="middle"
+              fill="url(#cnx-footer-surface)"
+              fontFamily="'Manrope', sans-serif"
+              fontWeight="800"
+              fontSize="190"
+              letterSpacing="-9.5"
+            >
+              CodeNeuraX
+            </text>
+          </g>
         </svg>
       </div>
     </footer>

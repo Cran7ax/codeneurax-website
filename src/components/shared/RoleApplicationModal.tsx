@@ -59,7 +59,7 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
   const [reapplying, setReapplying] = useState(false);
 
   const runStatusCheck = useCallback(
-    async (targetEmail: string, id?: string, token?: string) => {
+    async (targetEmail: string, id?: string, token?: string, signal?: AbortSignal) => {
       if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail.trim())) return;
       setStatusLoading(true);
       try {
@@ -68,11 +68,15 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
           email: targetEmail.trim(),
           id,
           statusToken: token,
+          signal,
         });
+        if (signal?.aborted || res.aborted) return;
         setCheckedEmail(targetEmail.trim());
         setStatusResult(res);
       } finally {
-        setStatusLoading(false);
+        if (!signal?.aborted) {
+          setStatusLoading(false);
+        }
       }
     },
     [track],
@@ -80,6 +84,7 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    const controller = new AbortController();
     setError('');
     setStatement('');
     setResume(null);
@@ -93,13 +98,14 @@ export const RoleApplicationModal: React.FC<RoleApplicationModalProps> = ({
 
     const receipt = readApplicationReceipt(track);
     if (receipt) {
-      void runStatusCheck(receipt.email, receipt.id, receipt.statusToken);
+      void runStatusCheck(receipt.email, receipt.id, receipt.statusToken, controller.signal);
     } else if (isSignedIn && user?.email) {
-      void runStatusCheck(user.email);
+      void runStatusCheck(user.email, undefined, undefined, controller.signal);
     } else {
       setStatusResult(null);
       setCheckedEmail('');
     }
+    return () => controller.abort();
   }, [open, roleId, track, isSignedIn, user, runStatusCheck]);
 
   const foundStatus = statusResult?.found ? statusResult.applicationStatus : null;

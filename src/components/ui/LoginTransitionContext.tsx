@@ -7,12 +7,14 @@ import React, {
   useState,
 } from 'react';
 import { preloadRoute } from '../../routes/preload';
+import { CurvedVeilPanel } from './CurtainVisuals';
 
 export const LOGIN_TRANSITION_PENDING_KEY = 'cnx_login_transition_pending';
 
 type TransitionPhase = 'idle' | 'cover' | 'reveal';
 
 interface LoginTransitionContextValue {
+  phase: TransitionPhase;
   isTransitioning: boolean;
   shouldAnimateEntry: boolean;
   startLoginTransition: (targetPath: string, onCommitRoute: () => void) => void;
@@ -22,21 +24,10 @@ interface LoginTransitionContextValue {
 
 const LoginTransitionContext = createContext<LoginTransitionContextValue | null>(null);
 
-const COVER_DURATION_MS = 270;
-const HOLD_MS = 55;
-const REVEAL_DURATION_MS = 760;
-const BOTTOM_Y = 1024;
-const TOP_Y = -24;
-
-function easeOutCubic(t: number): number {
-  const x = Math.max(0, Math.min(1, t));
-  return 1 - Math.pow(1 - x, 3);
-}
-
-function easeInOutQuart(t: number): number {
-  const x = Math.max(0, Math.min(1, t));
-  return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
-}
+const COVER_DURATION_MS = 320;
+const REVEAL_DURATION_MS = 680;
+const COVER_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const REVEAL_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)';
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined') return true;
@@ -53,11 +44,13 @@ export const LoginTransitionProvider: React.FC<{ children: React.ReactNode }> = 
   const [phase, setPhase] = useState<TransitionPhase>('idle');
   const [shouldAnimateEntry, setShouldAnimateEntry] = useState(false);
 
-  const fillPathRef = useRef<SVGPathElement | null>(null);
-  const edgePathRef = useRef<SVGPathElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef<TransitionPhase>('idle');
+  const activeAnimRef = useRef<Animation | null>(null);
+  const rafA = useRef<number | null>(null);
+  const rafB = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
-  const rafRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
 
   const setSyncedPhase = useCallback((next: TransitionPhase) => {
     phaseRef.current = next;
@@ -65,62 +58,100 @@ export const LoginTransitionProvider: React.FC<{ children: React.ReactNode }> = 
   }, []);
 
   const clearScheduled = useCallback(() => {
+    if (activeAnimRef.current) {
+      try {
+        activeAnimRef.current.cancel();
+      } catch {
+        /* ignore */
+      }
+      activeAnimRef.current = null;
+    }
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
+    if (rafA.current !== null) {
+      window.cancelAnimationFrame(rafA.current);
+      rafA.current = null;
+    }
+    if (rafB.current !== null) {
+      window.cancelAnimationFrame(rafB.current);
+      rafB.current = null;
     }
   }, []);
 
-  useEffect(() => clearScheduled, [clearScheduled]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearScheduled();
+    };
+  }, [clearScheduled]);
+
+  const animatePanel = useCallback(
+    (
+      fromY: string,
+      toY: string,
+      duration: number,
+      easing: string,
+      onDone: () => void,
+    ) => {
+      const el = panelRef.current;
+      if (!el || typeof el.animate !== 'function') {
+        timerRef.current = window.setTimeout(() => {
+          if (mountedRef.current) onDone();
+        }, duration);
+        return;
+      }
+
+      if (activeAnimRef.current) {
+        try {
+          activeAnimRef.current.cancel();
+        } catch {
+          /* ignore */
+        }
+      }
+
+      const anim = el.animate(
+        [
+          { transform: `translate3d(0, ${fromY}, 0)` },
+          { transform: `translate3d(0, ${toY}, 0)` },
+        ],
+        {
+          duration,
+          easing,
+          fill: 'forwards',
+        },
+      );
+      activeAnimRef.current = anim;
+
+      anim.finished
+        .then(() => {
+          if (!mountedRef.current || activeAnimRef.current !== anim) return;
+          activeAnimRef.current = null;
+          onDone();
+        })
+        .catch(() => {
+          /* cancelled intentionally */
+        });
+    },
+    [],
+  );
 
   const runReveal = useCallback(() => {
     clearScheduled();
     setSyncedPhase('reveal');
     setShouldAnimateEntry(true);
 
-    const startTime = performance.now();
-    const step = (now: number) => {
-      const elapsed = Math.max(0, now - startTime);
-      const p = Math.min(1, elapsed / REVEAL_DURATION_MS);
-
-      // Center opens smoothly upward ahead of the trailing left/right corners.
-      const centerT = Math.min(1, p / 0.88);
-      const cornerT = Math.max(0, (p - 0.1) / 0.9);
-
-      const centerApexY = BOTTOM_Y - easeInOutQuart(centerT) * (BOTTOM_Y - TOP_Y);
-      const cornerY = BOTTOM_Y - easeInOutQuart(cornerT) * (BOTTOM_Y - TOP_Y);
-      const controlY = 2 * centerApexY - cornerY;
-
-      const cY = cornerY.toFixed(2);
-      const ctrlY = controlY.toFixed(2);
-
-      if (fillPathRef.current) {
-        fillPathRef.current.setAttribute(
-          'd',
-          `M 0,${TOP_Y} L 1000,${TOP_Y} L 1000,${cY} Q 500,${ctrlY} 0,${cY} Z`,
-        );
-      }
-
-      if (edgePathRef.current) {
-        edgePathRef.current.setAttribute('d', `M 0,${cY} Q 500,${ctrlY} 1000,${cY}`);
-        const edgeOpacity = p > 0.88 ? Math.max(0, 1 - (p - 0.88) / 0.12) : 1;
-        edgePathRef.current.setAttribute('stroke-opacity', edgeOpacity.toFixed(3));
-      }
-
-      if (p >= 1) {
+    // Wait two frames so the mounted veil element and route commit stabilize cleanly before lifting
+    rafA.current = window.requestAnimationFrame(() => {
+      rafA.current = null;
+      if (!mountedRef.current || phaseRef.current !== 'reveal') return;
+      animatePanel('0px', 'calc(-100vh - 110px)', REVEAL_DURATION_MS, REVEAL_EASE, () => {
         setSyncedPhase('idle');
-        return;
-      }
-
-      rafRef.current = window.requestAnimationFrame(step);
-    };
-
-    rafRef.current = window.requestAnimationFrame(step);
-  }, [clearScheduled, setSyncedPhase]);
+      });
+    });
+  }, [animatePanel, clearScheduled, setSyncedPhase]);
 
   const startLoginTransition = useCallback(
     (targetPath: string, onCommitRoute: () => void) => {
@@ -136,48 +167,32 @@ export const LoginTransitionProvider: React.FC<{ children: React.ReactNode }> = 
       clearScheduled();
       setSyncedPhase('cover');
 
-      const startTime = performance.now();
-      const stepCover = (now: number) => {
-        const elapsed = Math.max(0, now - startTime);
-        const p = Math.min(1, elapsed / COVER_DURATION_MS);
-
-        // Smooth curved sapphire dome rising upward to bridge /login cleanly into target route.
-        const centerT = Math.min(1, p / 0.86);
-        const cornerT = Math.max(0, (p - 0.12) / 0.88);
-
-        const centerApexY = BOTTOM_Y - easeOutCubic(centerT) * (BOTTOM_Y - TOP_Y);
-        const cornerY = BOTTOM_Y - easeOutCubic(cornerT) * (BOTTOM_Y - TOP_Y);
-        const controlY = 2 * centerApexY - cornerY;
-
-        const cY = cornerY.toFixed(2);
-        const ctrlY = controlY.toFixed(2);
-
-        if (fillPathRef.current) {
-          fillPathRef.current.setAttribute(
-            'd',
-            `M 0,${cY} Q 500,${ctrlY} 1000,${cY} L 1000,${BOTTOM_Y} L 0,${BOTTOM_Y} Z`,
-          );
-        }
-
-        if (edgePathRef.current) {
-          edgePathRef.current.setAttribute('d', `M 0,${cY} Q 500,${ctrlY} 1000,${cY}`);
-          edgePathRef.current.setAttribute('stroke-opacity', p > 0.85 ? '0.65' : '0.95');
-        }
-
-        if (p >= 1) {
+      rafA.current = window.requestAnimationFrame(() => {
+        rafA.current = null;
+        if (!mountedRef.current || phaseRef.current !== 'cover') return;
+        animatePanel('calc(100vh + 110px)', '0px', COVER_DURATION_MS, COVER_EASE, () => {
+          if (panelRef.current) {
+            panelRef.current.style.transform = 'translate3d(0, 0px, 0)';
+          }
           onCommitRoute();
-          timerRef.current = window.setTimeout(() => {
-            runReveal();
-          }, HOLD_MS);
-          return;
-        }
-
-        rafRef.current = window.requestAnimationFrame(stepCover);
-      };
-
-      rafRef.current = window.requestAnimationFrame(stepCover);
+          // Let React commit & paint the destination route cleanly behind the still veil
+          // before launching the off-thread compositor reveal animation.
+          rafA.current = window.requestAnimationFrame(() => {
+            rafA.current = null;
+            rafB.current = window.requestAnimationFrame(() => {
+              rafB.current = null;
+              timerRef.current = window.setTimeout(() => {
+                timerRef.current = null;
+                if (mountedRef.current && phaseRef.current === 'cover') {
+                  runReveal();
+                }
+              }, 85);
+            });
+          });
+        });
+      });
     },
-    [clearScheduled, runReveal, setSyncedPhase],
+    [animatePanel, clearScheduled, runReveal, setSyncedPhase],
   );
 
   const consumePendingReveal = useCallback(() => {
@@ -198,15 +213,10 @@ export const LoginTransitionProvider: React.FC<{ children: React.ReactNode }> = 
     setShouldAnimateEntry(false);
   }, []);
 
-  const initialPath =
-    phase === 'reveal'
-      ? `M 0,${TOP_Y} L 1000,${TOP_Y} L 1000,${BOTTOM_Y} Q 500,${BOTTOM_Y} 0,${BOTTOM_Y} Z`
-      : `M 0,${BOTTOM_Y} Q 500,${BOTTOM_Y} 1000,${BOTTOM_Y} L 1000,${BOTTOM_Y} L 0,${BOTTOM_Y} Z`;
-  const initialEdge = `M 0,${BOTTOM_Y} Q 500,${BOTTOM_Y} 1000,${BOTTOM_Y}`;
-
   return (
     <LoginTransitionContext.Provider
       value={{
+        phase,
         isTransitioning: phase !== 'idle',
         shouldAnimateEntry,
         startLoginTransition,
@@ -216,53 +226,7 @@ export const LoginTransitionProvider: React.FC<{ children: React.ReactNode }> = 
     >
       {children}
 
-      {phase !== 'idle' && (
-        <div
-          data-cnx-login-transition={phase}
-          aria-hidden="true"
-          className={`fixed inset-0 z-[115] overflow-hidden select-none ${
-            phase === 'reveal' ? 'pointer-events-none' : 'pointer-events-auto'
-          }`}
-        >
-          <svg
-            className="fixed inset-0 h-full w-full block will-change-transform"
-            viewBox="0 0 1000 1000"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <linearGradient id="cnx-login-bridge-fill" x1="0" y1="0" x2="0.16" y2="1">
-                <stop offset="0%" stopColor="#1B2559" />
-                <stop offset="52%" stopColor="#141A3F" />
-                <stop offset="100%" stopColor="#0D1024" />
-              </linearGradient>
-              <linearGradient id="cnx-login-bridge-edge" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.1" />
-                <stop offset="32%" stopColor="#818CF8" stopOpacity="0.34" />
-                <stop offset="50%" stopColor="#93C5FD" stopOpacity="0.52" />
-                <stop offset="68%" stopColor="#818CF8" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.1" />
-              </linearGradient>
-            </defs>
-
-            <path
-              ref={fillPathRef}
-              data-bridge-path="fill"
-              d={initialPath}
-              fill="url(#cnx-login-bridge-fill) #141A3F"
-            />
-            <path
-              ref={edgePathRef}
-              data-bridge-path="edge"
-              d={initialEdge}
-              fill="none"
-              stroke="url(#cnx-login-bridge-edge)"
-              strokeWidth={1.5}
-              strokeOpacity={1}
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        </div>
-      )}
+      {phase !== 'idle' && <CurvedVeilPanel panelRef={panelRef} phase={phase} />}
     </LoginTransitionContext.Provider>
   );
 };

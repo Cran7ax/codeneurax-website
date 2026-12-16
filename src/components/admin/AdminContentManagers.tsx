@@ -10,7 +10,8 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { adminFetch } from '../../lib/api';
+import { adminFetch, isAbortError } from '../../lib/api';
+import { AdminListSkeleton } from '../ui/Skeleton';
 import {
   AdminField,
   AdminModalDialog,
@@ -252,7 +253,7 @@ export const AdminContentManager: React.FC<{
     } catch (err) {
       if (
         controller.signal.aborted ||
-        (err instanceof DOMException && err.name === 'AbortError') ||
+        isAbortError(err) ||
         reqSeq !== requestSeqRef.current ||
         activeSectionRef.current !== requestedSection
       ) {
@@ -375,7 +376,7 @@ export const AdminContentManager: React.FC<{
             setEditingItem(null);
             setModalOpen(true);
           }}
-          className="cnx-clay-btn-primary inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200"
         >
           <Plus size={15} />
           {meta.createLabel}
@@ -401,7 +402,7 @@ export const AdminContentManager: React.FC<{
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${meta.title.toLowerCase()}...`}
-            className="w-full rounded-2xl border border-white/[0.08] bg-[#16171F] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none transition focus:border-[#4353FF]/70"
+            className="w-full rounded-xl border border-white/[0.08] bg-[#14151A] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none transition focus:border-white/25"
           />
         </div>
         <span className="text-xs font-medium text-[#8C8F9F]">
@@ -410,9 +411,7 @@ export const AdminContentManager: React.FC<{
       </div>
 
       {loading ? (
-        <div className="flex h-48 items-center justify-center rounded-[24px] border border-white/[0.07] bg-[#14151B]">
-          <Loader2 size={22} className="animate-spin text-[#4353FF]" />
-        </div>
+        <AdminListSkeleton rows={4} />
       ) : filteredItems.length === 0 ? (
         <div className="rounded-[24px] border border-dashed border-white/[0.1] bg-[#14151B]/60 px-6 py-14 text-center">
           <p className="text-sm font-medium text-[#B4B4C2]">No records matched.</p>
@@ -533,7 +532,7 @@ const ContentRowCard: React.FC<{
     subtitle = r.message || '';
     metaLine = `${(r.severity || 'info').toUpperCase()}${r.updated_at ? ` · Updated ${formatAdminTimestamp(r.updated_at)}` : ''}`;
     badge = r.is_active
-      ? { label: 'Live Toast', tone: 'green' }
+      ? { label: 'Active', tone: 'green' }
       : { label: 'Paused', tone: 'muted' };
   } else if (section === 'events') {
     const r = row as EventRow;
@@ -585,15 +584,15 @@ const ContentRowCard: React.FC<{
 
   const toneClass =
     badge.tone === 'green'
-      ? 'border-emerald-400/25 bg-emerald-500/12 text-emerald-300'
+      ? 'border-emerald-400/20 bg-emerald-500/10 text-emerald-300'
       : badge.tone === 'blue'
-        ? 'border-[#4353FF]/40 bg-[#4353FF]/18 text-[#9BA6FF]'
+        ? 'border-white/15 bg-white/[0.06] text-white'
         : badge.tone === 'amber'
-          ? 'border-amber-400/30 bg-amber-500/12 text-amber-300'
-          : 'border-white/10 bg-white/[0.04] text-[#9093A4]';
+          ? 'border-amber-400/20 bg-amber-500/10 text-amber-300'
+          : 'border-white/[0.08] bg-white/[0.03] text-[#8E92A4]';
 
   return (
-    <div className="cnx-clay-dark-soft flex flex-col justify-between gap-4 rounded-[22px] border border-white/[0.08] p-4 sm:flex-row sm:items-center">
+    <div className="rounded-2xl border border-white/[0.07] bg-[#14151A] flex flex-col justify-between gap-4 p-4 transition-colors hover:border-white/[0.14] sm:flex-row sm:items-center">
       <div className="flex min-w-0 items-start gap-3.5">
         {section === 'ambassadors' ||
         section === 'team' ||
@@ -617,7 +616,7 @@ const ContentRowCard: React.FC<{
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate text-sm font-semibold text-white">{title}</h3>
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${toneClass}`}
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${toneClass}`}
             >
               {badge.label}
             </span>
@@ -634,7 +633,7 @@ const ContentRowCard: React.FC<{
             onClick={onToggleBroadcast}
             className="rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-[#D6D8E4] transition hover:border-white/25 hover:text-white"
           >
-            {(row as BroadcastRow).is_active ? 'Pause' : 'Go Live'}
+            {(row as BroadcastRow).is_active ? 'Pause' : 'Activate'}
           </button>
         ) : null}
 
@@ -765,7 +764,7 @@ const FormActionsBar: React.FC<{
     <button
       type="submit"
       disabled={saving}
-      className="cnx-clay-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+      className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200 disabled:opacity-50"
     >
       {saving ? <Loader2 size={14} className="animate-spin" /> : null}
       {saving ? 'Saving...' : isEdit ? 'Save Changes' : 'Create Entry'}
@@ -999,10 +998,10 @@ const BroadcastForm: React.FC<{
     severity === 'urgent' ? AlertCircle : severity === 'event' ? Calendar : Radio;
   const previewOrbBg =
     severity === 'urgent'
-      ? 'linear-gradient(145deg, #FB7185 0%, #E11D48 100%)'
+      ? '#E11D48'
       : severity === 'event'
-        ? 'linear-gradient(145deg, #60A5FA 0%, #5855FF 100%)'
-        : 'linear-gradient(135deg, #2F7CF6 0%, #4353FF 58%, #5855FF 100%)';
+        ? '#4353FF'
+        : '#272936';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1042,15 +1041,9 @@ const BroadcastForm: React.FC<{
 
       <div className="rounded-2xl border border-white/[0.08] bg-[#0B0C10] p-4">
         <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#858899]">
-          Live Public Toast Preview
+          Announcement Banner Preview
         </p>
-        <div
-          className="relative max-w-sm overflow-hidden rounded-[20px] border border-white/[0.14] p-4 text-white"
-          style={{
-            background:
-              'linear-gradient(155deg, rgba(22,24,34,0.92) 0%, rgba(12,13,19,0.95) 100%)',
-          }}
-        >
+        <div className="relative max-w-sm overflow-hidden rounded-2xl border border-white/[0.1] bg-[#14151A] p-4 text-white">
           <div className="flex items-start gap-3">
             <span
               style={{ background: previewOrbBg }}

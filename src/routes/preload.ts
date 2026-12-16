@@ -14,6 +14,10 @@ export const loadServicesPage = () =>
   import('../pages/ServicesPage').then((m) => ({ default: m.ServicesPage }));
 export const loadLibraryPage = () =>
   import('../pages/LibraryPage').then((m) => ({ default: m.LibraryPage }));
+export const loadPrivacyPage = () =>
+  import('../pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage }));
+export const loadTermsPage = () =>
+  import('../pages/TermsPage').then((m) => ({ default: m.TermsPage }));
 
 const ROUTE_LOADERS: Record<string, () => Promise<unknown>> = {
   '/feed': loadFeedPage,
@@ -24,6 +28,8 @@ const ROUTE_LOADERS: Record<string, () => Promise<unknown>> = {
   '/buddykid': loadBuddyKidPage,
   '/services': loadServicesPage,
   '/library': loadLibraryPage,
+  '/privacy': loadPrivacyPage,
+  '/terms': loadTermsPage,
 };
 
 const prefetched = new Set<string>();

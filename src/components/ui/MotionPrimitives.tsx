@@ -16,10 +16,13 @@ export const RevealBlock: React.FC<RevealProps> = ({
 }) => {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.42, delay, ease: EDITORIAL_EASE }}
+      transition={{
+        opacity: { duration: 0.62, delay, ease: 'easeOut' },
+        y: { duration: 0.54, delay, ease: EDITORIAL_EASE },
+      }}
       className={className}
     >
       {children}
@@ -34,9 +37,12 @@ export const HeroMount: React.FC<RevealProps> = ({
 }) => {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.44, delay, ease: EDITORIAL_EASE }}
+      transition={{
+        opacity: { duration: 0.68, delay, ease: 'easeOut' },
+        y: { duration: 0.6, delay, ease: EDITORIAL_EASE },
+      }}
       className={className}
     >
       {children}

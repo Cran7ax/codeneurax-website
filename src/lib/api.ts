@@ -112,11 +112,22 @@ interface RawLibraryResource {
   preview_snippet?: string | null;
 }
 
-export async function fetchPublicContent(): Promise<PublicContentResult> {
+export function isAbortError(err: unknown): boolean {
+  return (
+    (err instanceof DOMException && err.name === 'AbortError') ||
+    (err instanceof Error && err.name === 'AbortError')
+  );
+}
+
+export async function fetchPublicContent(signal?: AbortSignal): Promise<PublicContentResult> {
   try {
+    if (signal?.aborted) {
+      return { configured: false, data: null };
+    }
     const res = await fetch('/api/public/content', {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      signal,
     });
     if (!res.ok) return { configured: false, data: null };
 
@@ -261,6 +272,7 @@ export interface AmbassadorStatusResult {
   updatedAt?: string;
   retryAfter?: number;
   error?: string;
+  aborted?: boolean;
 }
 
 const RECEIPT_STORAGE_KEYS: Record<ApplicationTrack, string> = {
@@ -371,7 +383,18 @@ export async function fetchApplicationStatus(params: {
   email: string;
   id?: string;
   statusToken?: string;
+  signal?: AbortSignal;
 }): Promise<AmbassadorStatusResult> {
+  const { signal } = params;
+  if (signal?.aborted) {
+    return {
+      ok: false,
+      status: 0,
+      found: false,
+      applicationStatus: null,
+      aborted: true,
+    };
+  }
   try {
     const qs = new URLSearchParams({
       action: 'application-status',
@@ -385,8 +408,32 @@ export async function fetchApplicationStatus(params: {
     const res = await fetch(`/api/public/submit?${qs.toString()}`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      signal,
     });
-    const rawText = await res.text().catch(() => '');
+    if (signal?.aborted) {
+      return {
+        ok: false,
+        status: 0,
+        found: false,
+        applicationStatus: null,
+        aborted: true,
+      };
+    }
+    let rawText = '';
+    try {
+      rawText = await res.text();
+    } catch (err) {
+      if (signal?.aborted || isAbortError(err)) {
+        return {
+          ok: false,
+          status: 0,
+          found: false,
+          applicationStatus: null,
+          aborted: true,
+        };
+      }
+      rawText = '';
+    }
     let parsed: unknown = null;
     if (rawText.trim()) {
       try {
@@ -420,7 +467,16 @@ export async function fetchApplicationStatus(params: {
         ? undefined
         : extractErrorMessage(parsed ?? data, `Request failed (${res.status})`),
     };
-  } catch {
+  } catch (err) {
+    if (signal?.aborted || isAbortError(err)) {
+      return {
+        ok: false,
+        status: 0,
+        found: false,
+        applicationStatus: null,
+        aborted: true,
+      };
+    }
     return {
       ok: false,
       status: 0,
@@ -435,6 +491,7 @@ export async function fetchAmbassadorApplicationStatus(params: {
   email: string;
   id?: string;
   statusToken?: string;
+  signal?: AbortSignal;
 }): Promise<AmbassadorStatusResult> {
   return fetchApplicationStatus({ track: 'ambassador', ...params });
 }
@@ -536,6 +593,11 @@ export interface AdminUserSession {
 }
 
 export async function adminFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const { signal } = init;
+  if (signal?.aborted) {
+    throw new DOMException('The operation was aborted.', 'AbortError');
+  }
+
   const method = (init.method || 'GET').toUpperCase();
   const headers = new Headers(init.headers);
   if (!headers.has('Accept')) headers.set('Accept', 'application/json');
@@ -554,8 +616,25 @@ export async function adminFetch<T>(url: string, init: RequestInit = {}): Promis
     headers,
   });
 
+  if (signal?.aborted) {
+    throw new DOMException('The operation was aborted.', 'AbortError');
+  }
+
   const contentType = res.headers.get('content-type') || '';
-  const rawText = await res.text().catch(() => '');
+  let rawText = '';
+  try {
+    rawText = await res.text();
+  } catch (err) {
+    if (signal?.aborted || isAbortError(err)) {
+      throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+    rawText = '';
+  }
+
+  if (signal?.aborted) {
+    throw new DOMException('The operation was aborted.', 'AbortError');
+  }
+
   let parsedBody: unknown = null;
   if (rawText.trim()) {
     try {

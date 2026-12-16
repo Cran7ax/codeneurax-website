@@ -72,30 +72,39 @@ export const CampusAmbassadorsPage: React.FC = () => {
   const [statusResult, setStatusResult] = useState<AmbassadorStatusResult | null>(null);
   const [checkedEmail, setCheckedEmail] = useState('');
 
-  const runStatusLookup = useCallback(async (email: string, id?: string, token?: string) => {
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
-    setStatusLoading(true);
-    try {
-      const res = await fetchAmbassadorApplicationStatus({
-        email: email.trim(),
-        id,
-        statusToken: token,
-      });
-      setCheckedEmail(email.trim());
-      setStatusResult(res);
-    } finally {
-      setStatusLoading(false);
-    }
-  }, []);
+  const runStatusLookup = useCallback(
+    async (email: string, id?: string, token?: string, signal?: AbortSignal) => {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
+      setStatusLoading(true);
+      try {
+        const res = await fetchAmbassadorApplicationStatus({
+          email: email.trim(),
+          id,
+          statusToken: token,
+          signal,
+        });
+        if (signal?.aborted || res.aborted) return;
+        setCheckedEmail(email.trim());
+        setStatusResult(res);
+      } finally {
+        if (!signal?.aborted) {
+          setStatusLoading(false);
+        }
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (applyOpen) return;
+    const controller = new AbortController();
     const receipt = readAmbassadorReceipt();
     if (receipt) {
-      void runStatusLookup(receipt.email, receipt.id, receipt.statusToken);
+      void runStatusLookup(receipt.email, receipt.id, receipt.statusToken, controller.signal);
     } else if (isSignedIn && user?.email) {
-      void runStatusLookup(user.email);
+      void runStatusLookup(user.email, undefined, undefined, controller.signal);
     }
+    return () => controller.abort();
   }, [applyOpen, isSignedIn, user, runStatusLookup]);
 
   const uniqueCollegeCount = useMemo(

@@ -51,9 +51,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [libraryResources, setLibraryResources] = useState<LibraryResource[]>(LIBRARY_RESOURCES);
   const [isLiveHydrated, setIsLiveHydrated] = useState(false);
 
-  const refreshContent = useCallback(async () => {
-    const res = await fetchPublicContent();
-    if (!res.configured || !res.data) return;
+  const refreshContent = useCallback(async (signal?: AbortSignal) => {
+    const res = await fetchPublicContent(signal);
+    if (signal?.aborted || !res.configured || !res.data) return;
 
     const { data } = res;
     setActiveBroadcast(data.broadcast);
@@ -76,7 +76,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   useEffect(() => {
-    void refreshContent();
+    const controller = new AbortController();
+    void refreshContent(controller.signal);
+    return () => controller.abort();
   }, [refreshContent]);
 
   const dismissBroadcast = useCallback((id: string) => {

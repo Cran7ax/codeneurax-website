@@ -8,7 +8,6 @@ import {
   Inbox,
   KeyRound,
   LayoutDashboard,
-  Loader2,
   LogOut,
   Mail,
   Menu,
@@ -35,7 +34,13 @@ import {
   RolesAccessPanel,
 } from '../components/admin/AdminOperationsPanels';
 import { useContent } from '../context/ContentContext';
-import { AdminUserSession, adminFetch, onAdminUnauthorized } from '../lib/api';
+import {
+  AdminUserSession,
+  adminFetch,
+  isAbortError,
+  onAdminUnauthorized,
+} from '../lib/api';
+import { AdminOverviewSkeleton } from '../components/ui/Skeleton';
 
 interface NavGroup {
   heading: string;
@@ -128,22 +133,28 @@ export const AdminPage: React.FC = () => {
     };
   }, []);
 
-  const syncSession = useCallback(async () => {
+  const syncSession = useCallback(async (signal?: AbortSignal) => {
     try {
       const res = await adminFetch<{
         authenticated: boolean;
         user: AdminUserSession | null;
-      }>('/api/admin/auth');
+      }>('/api/admin/auth', { signal });
+      if (signal?.aborted) return;
       setUser(res.authenticated && res.user ? res.user : null);
-    } catch {
+    } catch (err) {
+      if (signal?.aborted || isAbortError(err)) return;
       setUser(null);
     } finally {
-      setBootstrapping(false);
+      if (!signal?.aborted) {
+        setBootstrapping(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void syncSession();
+    const controller = new AbortController();
+    void syncSession(controller.signal);
+    return () => controller.abort();
   }, [syncSession]);
 
   useEffect(() => {
@@ -179,11 +190,11 @@ export const AdminPage: React.FC = () => {
 
   if (bootstrapping) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0E0E10] text-white">
-        <div className="flex items-center gap-3 text-sm font-medium text-[#B4B4C2]">
-          <Loader2 size={20} className="animate-spin text-[#4353FF]" />
-          Loading Console...
-        </div>
+      <div className="min-h-screen bg-[#0E0E10] text-white flex">
+        <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-white/[0.07] bg-[#111216] p-5 sticky top-0 h-screen" />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
+          <AdminOverviewSkeleton />
+        </main>
       </div>
     );
   }
@@ -219,20 +230,18 @@ export const AdminPage: React.FC = () => {
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col justify-between">
       <div className="space-y-6">
-        <div className="flex items-center gap-3 px-2">
-          <div className="cnx-auth-emblem flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-            <img
-              src="/images/codeneurax-mark.png"
-              alt="CodeNeuraX"
-              className="h-7 w-7 object-contain"
-            />
-          </div>
+        <div className="flex items-center gap-2.5 px-2">
+          <img
+            src="/images/codeneurax-mark.png"
+            alt="CodeNeuraX"
+            className="h-6 w-6 shrink-0 object-contain"
+          />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-tight text-white">
               CodeNeuraX
             </p>
-            <p className="text-[11px] font-medium text-[#858899]">
-              Operations Console
+            <p className="text-[11px] font-medium text-[#7B8094]">
+              Console
             </p>
           </div>
         </div>
@@ -259,23 +268,19 @@ export const AdminPage: React.FC = () => {
                         setActiveTab(item.key);
                         setMobileNavOpen(false);
                       }}
-                      className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                      className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
                         active
-                          ? 'bg-[#1A1C26] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                          : 'text-[#9A9DAC] hover:bg-white/[0.04] hover:text-white'
+                          ? 'bg-white/[0.06] text-white font-semibold'
+                          : 'text-[#8F93A4] hover:bg-white/[0.03] hover:text-white'
                       }`}
                     >
                       {active ? (
                         <span
                           aria-hidden="true"
-                          className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full"
-                          style={{
-                            background:
-                              'linear-gradient(180deg, #2F7CF6 0%, #4353FF 58%, #5855FF 100%)',
-                          }}
+                          className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-[#6374FF]"
                         />
                       ) : null}
-                      <span className={active ? 'text-[#8B92FF]' : 'text-[#737687]'}>
+                      <span className={active ? 'text-white' : 'text-[#6D7182]'}>
                         {item.icon}
                       </span>
                       <span>{item.label}</span>
@@ -353,21 +358,16 @@ export const AdminPage: React.FC = () => {
               <Menu size={18} />
             </button>
 
-            <div className="cnx-auth-emblem flex h-8 w-8 shrink-0 items-center justify-center rounded-lg lg:hidden">
-              <img
-                src="/images/codeneurax-mark.png"
-                alt="CodeNeuraX"
-                className="h-5 w-5 object-contain"
-              />
-            </div>
+            <img
+              src="/images/codeneurax-mark.png"
+              alt="CodeNeuraX"
+              className="h-5 w-5 shrink-0 object-contain lg:hidden"
+            />
 
             <div>
-              <p className="text-sm font-bold text-white">Hello {user.name}</p>
-              <p className="text-[11px] text-[#858899]">
-                Signed in as{' '}
-                <span className="font-semibold text-[#A0AAFF]">
-                  {user.role === 'super_admin' ? 'Primary Admin' : 'Editor'}
-                </span>
+              <p className="text-sm font-semibold text-white">Hello {user.name}</p>
+              <p className="text-[11px] text-[#7D8091]">
+                {user.role === 'super_admin' ? 'Primary Admin' : 'Editor'}
               </p>
             </div>
           </div>

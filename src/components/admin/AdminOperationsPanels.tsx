@@ -34,8 +34,10 @@ import {
   extractErrorCode,
   extractErrorMessage,
   getAdminResumeSignedUrl,
+  isAbortError,
   notifyAdminUnauthorized,
 } from '../../lib/api';
+import { AdminListSkeleton, AdminOverviewSkeleton } from '../ui/Skeleton';
 import {
   AdminField,
   AdminModalDialog,
@@ -140,15 +142,15 @@ function compareChronologicalAsc(a: ApplicationRow, b: ApplicationRow): number {
 
 function getStatusBadgeClass(status: ApplicationRow['status']): string {
   if (status === 'approved') {
-    return 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300';
+    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300';
   }
   if (status === 'rejected') {
-    return 'border-rose-400/30 bg-rose-500/15 text-rose-300';
+    return 'border-rose-500/25 bg-rose-500/10 text-rose-300';
   }
   if (status === 'reviewing' || status === 'shortlisted') {
-    return 'border-[#4353FF]/40 bg-[#4353FF]/18 text-[#A0AAFF]';
+    return 'border-white/[0.14] bg-white/[0.06] text-white';
   }
-  return 'border-amber-400/30 bg-amber-500/15 text-amber-300';
+  return 'border-amber-500/25 bg-amber-500/10 text-amber-300';
 }
 
 function formatAppStatusLabel(status: ApplicationRow['status']): string {
@@ -303,7 +305,7 @@ export const AdminOverviewPanel: React.FC<{
     } catch (err) {
       if (
         controller.signal.aborted ||
-        (err instanceof DOMException && err.name === 'AbortError') ||
+        isAbortError(err) ||
         reqSeq !== reqSeqRef.current
       ) {
         return;
@@ -399,9 +401,9 @@ export const AdminOverviewPanel: React.FC<{
 
   return (
     <div className="space-y-6">
-      <div className="cnx-clay-dark-static flex flex-col justify-between gap-4 rounded-[26px] border border-white/[0.08] p-6 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#14151A] p-6 sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#8B92FF]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#8E93A4]">
             {user.role === 'super_admin' ? 'Primary Admin Workspace' : 'Editor Workspace'}
           </p>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
@@ -416,7 +418,7 @@ export const AdminOverviewPanel: React.FC<{
           type="button"
           onClick={() => void loadOverview()}
           disabled={loading}
-          className="inline-flex items-center gap-2 self-start rounded-2xl border border-white/[0.1] bg-[#191B24] px-4 py-2 text-xs font-semibold text-white transition hover:border-white/25 sm:self-center"
+          className="inline-flex items-center gap-2 self-start rounded-xl border border-white/[0.09] bg-[#181920] px-4 py-2 text-xs font-semibold text-white transition hover:border-white/25 sm:self-center"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           Refresh Metrics
@@ -426,9 +428,7 @@ export const AdminOverviewPanel: React.FC<{
       {error ? <AdminNoticeBanner kind="error" message={error} /> : null}
 
       {loading && !data ? (
-        <div className="flex h-48 items-center justify-center rounded-[24px] border border-white/[0.07] bg-[#14151B]">
-          <Loader2 size={22} className="animate-spin text-[#4353FF]" />
-        </div>
+        <AdminOverviewSkeleton />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -437,13 +437,13 @@ export const AdminOverviewPanel: React.FC<{
                 key={card.key}
                 type="button"
                 onClick={() => onNavigate(card.key)}
-                className="cnx-clay-dark group rounded-[22px] border border-white/[0.08] p-5 text-left transition hover:border-[#4353FF]/45"
+                className="group rounded-2xl border border-white/[0.07] bg-[#14151A] p-5 text-left transition hover:border-white/[0.18]"
               >
                 <div className="flex items-center justify-between">
                   <span
                     className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
                       card.accent
-                        ? 'border-[#4353FF]/40 bg-[#4353FF]/20 text-[#9CA6FF]'
+                        ? 'border-white/[0.15] bg-white/[0.07] text-white'
                         : 'border-white/[0.08] bg-[#181A22] text-[#B4B4C2]'
                     }`}
                   >
@@ -464,7 +464,7 @@ export const AdminOverviewPanel: React.FC<{
             ))}
           </div>
 
-          <div className="cnx-clay-dark-static rounded-[24px] border border-white/[0.08] p-6">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#14151A] p-6">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-white">Recent Audit Activity</h3>
@@ -476,7 +476,7 @@ export const AdminOverviewPanel: React.FC<{
                 <button
                   type="button"
                   onClick={() => onNavigate('roles')}
-                  className="text-xs font-semibold text-[#8B92FF] hover:text-white"
+                  className="text-xs font-semibold text-[#9CA3B5] transition hover:text-white"
                 >
                   Full Audit & Roles &rarr;
                 </button>
@@ -583,7 +583,7 @@ export const ApplicationsPanel: React.FC<{
     } catch (err) {
       if (
         controller.signal.aborted ||
-        (err instanceof DOMException && err.name === 'AbortError') ||
+        isAbortError(err) ||
         reqSeq !== appsReqSeqRef.current
       ) {
         return;
@@ -914,7 +914,7 @@ export const ApplicationsPanel: React.FC<{
         <button
           type="button"
           onClick={() => void loadApps()}
-          className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-white/[0.1] bg-[#191B24] px-4 py-2.5 text-xs font-semibold text-white transition hover:border-white/25"
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/[0.09] bg-[#181920] px-4 py-2 text-xs font-semibold text-white transition hover:border-white/25"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           Refresh
@@ -922,7 +922,7 @@ export const ApplicationsPanel: React.FC<{
       </div>
 
       {/* Primary Separation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.08] bg-[#121319] p-1.5">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.07] bg-[#14151A] p-1.5">
         <button
           type="button"
           onClick={() => {
@@ -931,13 +931,17 @@ export const ApplicationsPanel: React.FC<{
           }}
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
             viewTab === 'roles'
-              ? 'cnx-clay-btn-primary text-white'
+              ? 'bg-white text-[#0E0E10]'
               : 'text-[#9A9EB0] hover:bg-white/[0.04] hover:text-white'
           }`}
         >
           <Award size={14} />
           <span>Role &amp; Ambassador Applications</span>
-          <span className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] tabular-nums">
+          <span
+            className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
+              viewTab === 'roles' ? 'bg-black/10 text-[#0E0E10]' : 'bg-white/[0.06] text-[#9A9EB0]'
+            }`}
+          >
             {roleAmbassadorItems.length}
           </span>
         </button>
@@ -947,13 +951,17 @@ export const ApplicationsPanel: React.FC<{
           onClick={() => setViewTab('events')}
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
             viewTab === 'events'
-              ? 'cnx-clay-btn-primary text-white'
+              ? 'bg-white text-[#0E0E10]'
               : 'text-[#9A9EB0] hover:bg-white/[0.04] hover:text-white'
           }`}
         >
           <FolderOpen size={14} />
           <span>Event Registrations (Subfolders)</span>
-          <span className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] tabular-nums">
+          <span
+            className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
+              viewTab === 'events' ? 'bg-black/10 text-[#0E0E10]' : 'bg-white/[0.06] text-[#9A9EB0]'
+            }`}
+          >
             {eventRegistrationItems.length}
           </span>
         </button>
@@ -968,9 +976,7 @@ export const ApplicationsPanel: React.FC<{
       ) : null}
 
       {loading ? (
-        <div className="flex h-48 items-center justify-center rounded-[24px] border border-white/[0.07] bg-[#14151B]">
-          <Loader2 size={22} className="animate-spin text-[#4353FF]" />
-        </div>
+        <AdminListSkeleton rows={4} />
       ) : viewTab === 'roles' ? (
         /* =====================================================================
            TAB 1: ROLE & AMBASSADOR APPLICATIONS
@@ -998,14 +1004,18 @@ export const ApplicationsPanel: React.FC<{
                   key={pill.id}
                   type="button"
                   onClick={() => setTypeFilter(pill.id)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                     active
-                      ? 'cnx-clay-btn-primary border-transparent text-white'
-                      : 'border-white/[0.08] bg-[#16171F] text-[#9A9EB0] hover:border-white/20 hover:text-white'
+                      ? 'border-white/25 bg-white text-[#0E0E10]'
+                      : 'border-white/[0.08] bg-[#14151A] text-[#9A9EB0] hover:border-white/20 hover:text-white'
                   }`}
                 >
                   <span>{pill.label}</span>
-                  <span className="rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] tabular-nums">
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                      active ? 'bg-black/10 text-[#0E0E10]' : 'bg-white/[0.06] text-[#9A9EB0]'
+                    }`}
+                  >
                     {pill.count}
                   </span>
                 </button>
@@ -1024,7 +1034,7 @@ export const ApplicationsPanel: React.FC<{
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name, email, college, role..."
-                className="w-full rounded-2xl border border-white/[0.08] bg-[#16171F] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none focus:border-[#4353FF]/70"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#14151A] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none transition focus:border-white/25"
               />
             </div>
 
@@ -1047,7 +1057,7 @@ export const ApplicationsPanel: React.FC<{
               <button
                 type="button"
                 onClick={() => void handleExportRolesCsv()}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-white/[0.1] bg-[#191B24] px-3 py-2.5 text-xs font-semibold text-white transition hover:border-white/25"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.09] bg-[#181920] px-3 py-2.5 text-xs font-semibold text-white transition hover:border-white/25"
               >
                 <Download size={14} />
                 Export CSV
@@ -1056,7 +1066,7 @@ export const ApplicationsPanel: React.FC<{
           </div>
 
           {filteredRoles.length === 0 ? (
-            <div className="rounded-[24px] border border-dashed border-white/[0.1] bg-[#14151B]/60 px-6 py-12 text-center text-xs text-[#8C8F9F]">
+            <div className="rounded-2xl border border-dashed border-white/[0.1] bg-[#14151A]/60 px-6 py-12 text-center text-xs text-[#8C8F9F]">
               No role or ambassador applications matched your filters.
             </div>
           ) : (
@@ -1064,7 +1074,7 @@ export const ApplicationsPanel: React.FC<{
               {filteredRoles.map((app) => (
                 <div
                   key={app.id}
-                  className="cnx-clay-dark-soft rounded-[22px] border border-white/[0.08] p-5 space-y-4"
+                  className="rounded-2xl border border-white/[0.07] bg-[#14151A] p-5 space-y-4"
                 >
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div className="space-y-1">
@@ -1072,17 +1082,17 @@ export const ApplicationsPanel: React.FC<{
                         <h3 className="text-base font-bold text-white">
                           {app.applicant_name}
                         </h3>
-                        <span className="rounded-full border border-[#4353FF]/35 bg-[#4353FF]/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#A0AAFF]">
+                        <span className="rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium uppercase text-[#C8CBD8]">
                           {app.type === 'role' ? 'Core Team' : app.type}
                         </span>
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${getStatusBadgeClass(
                             app.status,
                           )}`}
                         >
                           {formatAppStatusLabel(app.status)}
                         </span>
-                        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-[#C2C4D1]">
+                        <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-[#C2C4D1]">
                           {app.target_title}
                         </span>
                       </div>
@@ -1103,7 +1113,7 @@ export const ApplicationsPanel: React.FC<{
                           disabled={openingResumeId === app.id}
                           onClick={() => void handleOpenResume(app.id)}
                           title={app.resume_filename || 'View uploaded resume PDF'}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#4353FF]/35 bg-[#4353FF]/15 px-3 py-1.5 text-xs font-semibold text-[#A5B4FC] transition hover:bg-[#4353FF]/25 hover:text-white disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#181920] px-3 py-1.5 text-xs font-semibold text-[#D6D8E4] transition hover:border-white/25 hover:text-white disabled:opacity-50"
                         >
                           {openingResumeId === app.id ? (
                             <Loader2 size={13} className="animate-spin" />
@@ -1130,7 +1140,7 @@ export const ApplicationsPanel: React.FC<{
                         <button
                           type="button"
                           onClick={() => setPromoteTarget(app)}
-                          className="cnx-clay-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200"
                         >
                           <Award size={13} />
                           Promote to Active Ambassador
@@ -1141,7 +1151,7 @@ export const ApplicationsPanel: React.FC<{
                         <button
                           type="button"
                           onClick={() => setPromoteTeamTarget(app)}
-                          className="cnx-clay-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200"
                         >
                           <Users size={13} />
                           Promote to Core Team
@@ -1151,7 +1161,7 @@ export const ApplicationsPanel: React.FC<{
                   </div>
 
                   {app.message ? (
-                    <p className="rounded-2xl border border-white/[0.06] bg-[#111218] px-4 py-3 text-xs leading-relaxed text-[#D0D2DE]">
+                    <p className="rounded-xl border border-white/[0.06] bg-[#111218] px-4 py-3 text-xs leading-relaxed text-[#D0D2DE]">
                       {app.message}
                     </p>
                   ) : null}
@@ -1199,7 +1209,7 @@ export const ApplicationsPanel: React.FC<{
                         type="button"
                         disabled={busyId === app.id}
                         onClick={() => void handleSaveRow(app.id)}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#4353FF]/45 bg-[#4353FF]/20 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#4353FF]/35 disabled:opacity-50"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#232634] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2D3143] disabled:opacity-50"
                       >
                         {busyId === app.id ? (
                           <Loader2 size={13} className="animate-spin" />
@@ -1236,12 +1246,12 @@ export const ApplicationsPanel: React.FC<{
               value={folderSearch}
               onChange={(e) => setFolderSearch(e.target.value)}
               placeholder="Search event folders..."
-              className="w-full rounded-2xl border border-white/[0.08] bg-[#16171F] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none focus:border-[#4353FF]/70"
+              className="w-full rounded-xl border border-white/[0.08] bg-[#14151A] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none transition focus:border-white/25"
             />
           </div>
 
           {filteredEventFolders.length === 0 ? (
-            <div className="rounded-[24px] border border-dashed border-white/[0.1] bg-[#14151B]/60 px-6 py-12 text-center text-xs text-[#8C8F9F]">
+            <div className="rounded-2xl border border-dashed border-white/[0.1] bg-[#14151A]/60 px-6 py-12 text-center text-xs text-[#8C8F9F]">
               No event folders found. Create an event in Events Manager or wait for registrations.
             </div>
           ) : (
@@ -1261,15 +1271,15 @@ export const ApplicationsPanel: React.FC<{
                       setEventRegStatusFilter('all');
                       setEventSortOrder('oldest');
                     }}
-                    className="cnx-clay-dark-soft group flex flex-col justify-between gap-4 rounded-[22px] border border-white/[0.08] p-5 text-left transition hover:border-[#4353FF]/45"
+                    className="group flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#14151A] p-5 text-left transition hover:border-white/[0.18]"
                   >
                     <div className="flex w-full items-start justify-between gap-3">
                       <div className="flex items-start gap-3 min-w-0">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-[#191C28] text-[#7D8EFF] group-hover:border-[#4353FF]/40 group-hover:text-white transition-colors">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#181920] text-[#B8BCCB] transition-colors group-hover:border-white/20 group-hover:text-white">
                           <Folder size={18} />
                         </div>
                         <div className="min-w-0">
-                          <h3 className="truncate text-sm font-bold text-white group-hover:text-[#9EA8FF] transition-colors">
+                          <h3 className="truncate text-sm font-bold text-white transition-colors">
                             {folder.title}
                           </h3>
                           <p className="mt-0.5 text-[11px] text-[#8E92A4]">
@@ -1279,11 +1289,11 @@ export const ApplicationsPanel: React.FC<{
                       </div>
 
                       <span
-                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${
+                        className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${
                           folder.status === 'upcoming'
-                            ? 'border-[#4353FF]/40 bg-[#4353FF]/18 text-[#A0AAFF]'
+                            ? 'border-white/[0.14] bg-white/[0.06] text-white'
                             : folder.status === 'completed'
-                              ? 'border-amber-400/30 bg-amber-500/12 text-amber-300'
+                              ? 'border-amber-500/25 bg-amber-500/10 text-amber-300'
                               : 'border-white/10 bg-white/[0.05] text-[#9A9EB0]'
                         }`}
                       >
@@ -1308,7 +1318,7 @@ export const ApplicationsPanel: React.FC<{
                         ) : null}
                       </div>
 
-                      <span className="font-semibold text-[#7D8EFF] group-hover:translate-x-0.5 transition-transform">
+                      <span className="font-semibold text-[#D0D4E0] transition-transform group-hover:translate-x-0.5 group-hover:text-white">
                         Open Subfolder →
                       </span>
                     </div>
@@ -1323,7 +1333,7 @@ export const ApplicationsPanel: React.FC<{
            TAB 2B: INSIDE EVENT SUBFOLDER (CHRONOLOGICAL #1 QUEUE + SORTING)
            ===================================================================== */
         <div className="space-y-4">
-          <div className="cnx-clay-dark-soft flex flex-col gap-4 rounded-[22px] border border-white/[0.08] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-[#14151A] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <button
@@ -1346,7 +1356,7 @@ export const ApplicationsPanel: React.FC<{
                 <span className="text-xs text-[#9CA0B2]">
                   {selectedFolder.dateLabel} · {selectedFolder.mode}
                 </span>
-                <span className="rounded-full border border-[#4353FF]/35 bg-[#4353FF]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#A0AAFF] tabular-nums">
+                <span className="rounded-md border border-white/[0.1] bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-[#C8CBD8] tabular-nums">
                   {selectedFolder.rows.length} Total Registrants
                 </span>
               </div>
@@ -1356,7 +1366,7 @@ export const ApplicationsPanel: React.FC<{
               type="button"
               disabled={selectedFolder.rows.length === 0}
               onClick={() => void handleExportEventCsv(selectedFolder)}
-              className="cnx-clay-btn-primary inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold disabled:opacity-45"
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200 disabled:opacity-45"
             >
               <Download size={14} />
               Export Event CSV
@@ -1374,7 +1384,7 @@ export const ApplicationsPanel: React.FC<{
                 value={eventRegSearch}
                 onChange={(e) => setEventRegSearch(e.target.value)}
                 placeholder="Search attendee name, email, college, track..."
-                className="w-full rounded-2xl border border-white/[0.08] bg-[#16171F] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none focus:border-[#4353FF]/70"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#14151A] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none transition focus:border-white/25"
               />
             </div>
 
@@ -1395,7 +1405,7 @@ export const ApplicationsPanel: React.FC<{
 
             <div className="md:col-span-4">
               <div className="flex items-center gap-2">
-                <ArrowUpDown size={14} className="shrink-0 text-[#7D8EFF]" />
+                <ArrowUpDown size={14} className="shrink-0 text-[#9A9EB0]" />
                 <select
                   aria-label="Sort registrations"
                   value={eventSortOrder}
@@ -1412,7 +1422,7 @@ export const ApplicationsPanel: React.FC<{
           </div>
 
           {selectedFolder.rows.length === 0 ? (
-            <div className="rounded-[24px] border border-dashed border-white/[0.1] bg-[#14151B]/60 px-6 py-14 text-center space-y-1.5">
+            <div className="rounded-2xl border border-dashed border-white/[0.1] bg-[#14151A]/60 px-6 py-14 text-center space-y-1.5">
               <p className="text-sm font-semibold text-white">
                 No registrations yet for {selectedFolder.title}
               </p>
@@ -1421,7 +1431,7 @@ export const ApplicationsPanel: React.FC<{
               </p>
             </div>
           ) : displayedFolderRows.length === 0 ? (
-            <div className="rounded-[24px] border border-dashed border-white/[0.1] bg-[#14151B]/60 px-6 py-12 text-center text-xs text-[#8C8F9F]">
+            <div className="rounded-2xl border border-dashed border-white/[0.1] bg-[#14151A]/60 px-6 py-12 text-center text-xs text-[#8C8F9F]">
               No registrants matched your filter in this event folder.
             </div>
           ) : (
@@ -1436,16 +1446,16 @@ export const ApplicationsPanel: React.FC<{
                 return (
                   <div
                     key={reg.id}
-                    className="cnx-clay-dark-soft rounded-[22px] border border-white/[0.08] p-5 space-y-4"
+                    className="rounded-2xl border border-white/[0.07] bg-[#14151A] p-5 space-y-4"
                   >
                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                       <div className="flex items-start gap-3.5 min-w-0">
                         <div
                           title={`Chronological queue position #${queueRank}`}
-                          className={`flex h-9 min-w-[2.4rem] px-2 shrink-0 items-center justify-center rounded-xl border text-xs font-extrabold tabular-nums ${
+                          className={`flex h-9 min-w-[2.4rem] px-2 shrink-0 items-center justify-center rounded-xl border text-xs font-bold tabular-nums ${
                             queueRank === 1
-                              ? 'border-[#4353FF]/60 bg-[#4353FF]/25 text-white shadow-[0_0_16px_-4px_rgba(67,83,255,0.65)]'
-                              : 'border-white/[0.12] bg-[#191C26] text-[#C8CBE0]'
+                              ? 'border-white/25 bg-white text-[#0E0E10]'
+                              : 'border-white/[0.1] bg-[#181920] text-[#C8CBE0]'
                           }`}
                         >
                           #{queueRank}
@@ -1457,14 +1467,14 @@ export const ApplicationsPanel: React.FC<{
                               {reg.applicant_name}
                             </h3>
                             <span
-                              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(
+                              className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${getStatusBadgeClass(
                                 reg.status,
                               )}`}
                             >
                               {formatAppStatusLabel(reg.status)}
                             </span>
                             {trackLabel ? (
-                              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-[#C2C4D1]">
+                              <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-[#C2C4D1]">
                                 {trackLabel}
                               </span>
                             ) : null}
@@ -1552,7 +1562,7 @@ export const ApplicationsPanel: React.FC<{
                           type="button"
                           disabled={busyId === reg.id}
                           onClick={() => void handleSaveRow(reg.id)}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#4353FF]/45 bg-[#4353FF]/20 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#4353FF]/35 disabled:opacity-50"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#232634] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2D3143] disabled:opacity-50"
                         >
                           {busyId === reg.id ? (
                             <Loader2 size={13} className="animate-spin" />
@@ -1721,7 +1731,7 @@ const PromoteAmbassadorModalBody: React.FC<{
           <button
             type="submit"
             disabled={submitting}
-            className="cnx-clay-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold"
+            className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200 disabled:opacity-50"
           >
             {submitting ? <Loader2 size={14} className="animate-spin" /> : null}
             Confirm Promotion
@@ -1836,7 +1846,7 @@ const PromoteCoreTeamModalBody: React.FC<{
           <button
             type="submit"
             disabled={submitting}
-            className="cnx-clay-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold"
+            className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200 disabled:opacity-50"
           >
             {submitting ? <Loader2 size={14} className="animate-spin" /> : null}
             Confirm Core Team Promotion
@@ -1945,7 +1955,7 @@ export const InquiriesPanel: React.FC<{
     } catch (err) {
       if (
         controller.signal.aborted ||
-        (err instanceof DOMException && err.name === 'AbortError') ||
+        isAbortError(err) ||
         reqSeq !== inqReqSeqRef.current
       ) {
         return;
@@ -2062,7 +2072,7 @@ export const InquiriesPanel: React.FC<{
               });
             })
           }
-          className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-white/[0.1] bg-[#191B24] px-4 py-2.5 text-xs font-semibold text-white transition hover:border-white/25"
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/[0.09] bg-[#181920] px-4 py-2 text-xs font-semibold text-white transition hover:border-white/25"
         >
           <Download size={14} />
           Export CSV
@@ -2088,7 +2098,7 @@ export const InquiriesPanel: React.FC<{
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, organization, topic, email..."
-            className="w-full rounded-2xl border border-white/[0.08] bg-[#16171F] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none focus:border-[#4353FF]/70"
+            className="w-full rounded-xl border border-white/[0.08] bg-[#14151A] py-2.5 pl-10 pr-4 text-xs text-white placeholder-[#5F6270] outline-none transition focus:border-white/25"
           />
         </div>
 
@@ -2118,11 +2128,9 @@ export const InquiriesPanel: React.FC<{
       </div>
 
       {loading ? (
-        <div className="flex h-48 items-center justify-center rounded-[24px] border border-white/[0.07] bg-[#14151B]">
-          <Loader2 size={22} className="animate-spin text-[#4353FF]" />
-        </div>
+        <AdminListSkeleton rows={4} />
       ) : filtered.length === 0 ? (
-        <div className="rounded-[24px] border border-dashed border-white/[0.1] bg-[#14151B]/60 px-6 py-12 text-center text-xs text-[#8C8F9F]">
+        <div className="rounded-2xl border border-dashed border-white/[0.1] bg-[#14151A]/60 px-6 py-12 text-center text-xs text-[#8C8F9F]">
           No inquiries matched your filters.
         </div>
       ) : (
@@ -2130,17 +2138,17 @@ export const InquiriesPanel: React.FC<{
           {filtered.map((inq) => (
             <div
               key={inq.id}
-              className="cnx-clay-dark-soft rounded-[22px] border border-white/[0.08] p-5 space-y-3.5"
+              className="rounded-2xl border border-white/[0.07] bg-[#14151A] p-5 space-y-3.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-bold text-white">{inq.name}</h3>
-                    <span className="rounded-full border border-[#4353FF]/35 bg-[#4353FF]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#A0AAFF]">
+                    <span className="rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-[#C8CBD8]">
                       {inq.source_section.replace(/_/g, ' ')}
                     </span>
                     {inq.topic ? (
-                      <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] text-[#D0D2DE]">
+                      <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-[#D0D2DE]">
                         {inq.topic}
                       </span>
                     ) : null}
@@ -2205,7 +2213,7 @@ export const InquiriesPanel: React.FC<{
                     type="button"
                     disabled={busyId === inq.id}
                     onClick={() => void handleSave(inq.id)}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#4353FF]/45 bg-[#4353FF]/20 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#4353FF]/35 disabled:opacity-50"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#232634] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2D3143] disabled:opacity-50"
                   >
                     {busyId === inq.id ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -2308,7 +2316,7 @@ export const RolesAccessPanel: React.FC<{
     } catch (err) {
       if (
         controller.signal.aborted ||
-        (err instanceof DOMException && err.name === 'AbortError') ||
+        isAbortError(err) ||
         reqSeq !== rolesReqSeqRef.current
       ) {
         return;
@@ -2476,7 +2484,7 @@ export const RolesAccessPanel: React.FC<{
             setNewTempPass(generateTempPassword());
             setCreateOpen(true);
           }}
-          className="cnx-clay-btn-primary inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold"
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200"
         >
           <UserPlus size={15} />
           Create Editor Account
@@ -2492,7 +2500,7 @@ export const RolesAccessPanel: React.FC<{
       ) : null}
 
       {issuedCredentials ? (
-        <div className="rounded-[22px] border border-emerald-400/35 bg-emerald-500/10 p-5 text-xs">
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-xs">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <p className="font-bold text-emerald-300">
@@ -2529,15 +2537,13 @@ export const RolesAccessPanel: React.FC<{
       ) : null}
 
       {loading ? (
-        <div className="flex h-44 items-center justify-center rounded-[24px] border border-white/[0.07] bg-[#14151B]">
-          <Loader2 size={22} className="animate-spin text-[#4353FF]" />
-        </div>
+        <AdminListSkeleton rows={3} />
       ) : (
         <div className="space-y-3">
           {users.map((acct) => (
             <div
               key={acct.id}
-              className="cnx-clay-dark-soft flex flex-col justify-between gap-4 rounded-[22px] border border-white/[0.08] p-4 sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#14151A] p-4 sm:flex-row sm:items-center"
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -2545,25 +2551,25 @@ export const RolesAccessPanel: React.FC<{
                     {acct.display_name}
                   </span>
                   <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                       acct.role === 'super_admin'
-                        ? 'border-[#4353FF]/45 bg-[#4353FF]/20 text-[#9EA8FF]'
-                        : 'border-white/10 bg-white/[0.05] text-[#C6C8D4]'
+                        ? 'border-white/[0.14] bg-white/[0.06] text-white'
+                        : 'border-white/10 bg-white/[0.04] text-[#C6C8D4]'
                     }`}
                   >
                     {acct.role === 'super_admin' ? 'Primary Admin' : 'Editor'}
                   </span>
                   <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                       acct.is_active
-                        ? 'border-emerald-400/25 bg-emerald-500/12 text-emerald-300'
-                        : 'border-rose-400/30 bg-rose-500/12 text-rose-300'
+                        ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                        : 'border-rose-500/25 bg-rose-500/10 text-rose-300'
                     }`}
                   >
                     {acct.is_active ? 'Active' : 'Deactivated'}
                   </span>
                   {acct.must_change_password ? (
-                    <span className="rounded-full border border-amber-400/30 bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+                    <span className="rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">
                       Password Reset Pending
                     </span>
                   ) : null}
@@ -2582,7 +2588,7 @@ export const RolesAccessPanel: React.FC<{
                       setResetTarget(acct);
                       setResetTempPass(generateTempPassword());
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#191B24] px-3 py-1.5 text-xs font-semibold text-[#D6D8E4] hover:border-[#4353FF]/50 hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#181920] px-3 py-1.5 text-xs font-semibold text-[#D6D8E4] transition hover:border-white/25 hover:text-white"
                   >
                     <KeyRound size={12} />
                     Reset Password
@@ -2604,7 +2610,7 @@ export const RolesAccessPanel: React.FC<{
                   </button>
                 </div>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B92FF]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9CA3B5]">
                   <ShieldCheck size={14} />
                   Primary Root Owner
                 </span>
@@ -2614,7 +2620,7 @@ export const RolesAccessPanel: React.FC<{
         </div>
       )}
 
-      <div className="cnx-clay-dark-static rounded-[24px] border border-white/[0.08] p-6">
+      <div className="rounded-2xl border border-white/[0.07] bg-[#14151A] p-6">
         <h3 className="text-base font-bold text-white">Security & Content Audit Log</h3>
         <p className="mt-0.5 text-xs text-[#8C8F9F]">
           Latest 60 recorded actions across admins and editors
@@ -2661,7 +2667,7 @@ export const RolesAccessPanel: React.FC<{
               <button
                 type="submit"
                 disabled={creating}
-                className="cnx-clay-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200 disabled:opacity-50"
               >
                 {creating ? <Loader2 size={14} className="animate-spin" /> : null}
                 Create Editor
@@ -2727,7 +2733,7 @@ export const RolesAccessPanel: React.FC<{
               <button
                 type="submit"
                 disabled={resetting}
-                className="cnx-clay-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200 disabled:opacity-50"
               >
                 {resetting ? <Loader2 size={14} className="animate-spin" /> : null}
                 Confirm Reset
@@ -2899,10 +2905,10 @@ export const ProfileSecurityPanel: React.FC<{
         />
       ) : null}
 
-      <div className="cnx-clay-dark-soft rounded-[22px] border border-white/[0.08] p-5 space-y-2 text-xs">
+      <div className="rounded-2xl border border-white/[0.07] bg-[#14151A] p-5 space-y-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-base font-bold text-white">{user.name}</span>
-          <span className="rounded-full border border-[#4353FF]/40 bg-[#4353FF]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#9CA6FF]">
+          <span className="rounded-md border border-white/[0.12] bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-[#D0D4E0]">
             {user.role === 'super_admin' ? 'Primary Admin' : 'Editor'}
           </span>
         </div>
@@ -2914,7 +2920,7 @@ export const ProfileSecurityPanel: React.FC<{
 
       <form
         onSubmit={handleChangePassword}
-        className="cnx-clay-dark-static rounded-[24px] border border-white/[0.08] p-6 space-y-4"
+        className="rounded-2xl border border-white/[0.07] bg-[#14151A] p-6 space-y-4"
       >
         <h3 className="text-base font-bold text-white">Change Password</h3>
 
@@ -2956,14 +2962,14 @@ export const ProfileSecurityPanel: React.FC<{
         <button
           type="submit"
           disabled={savingPassword}
-          className="cnx-clay-btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-semibold disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-[#0E0E10] transition hover:bg-neutral-200 disabled:opacity-50"
         >
           {savingPassword ? <Loader2 size={14} className="animate-spin" /> : null}
           Update Password
         </button>
       </form>
 
-      <div className="cnx-clay-dark-soft flex flex-col justify-between gap-4 rounded-[22px] border border-white/[0.08] p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#14151A] p-5 sm:flex-row sm:items-center">
         <div className="flex items-start gap-3">
           <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-300" />
           <div>
@@ -2978,7 +2984,7 @@ export const ProfileSecurityPanel: React.FC<{
           type="button"
           disabled={revoking}
           onClick={() => void handleRevokeOthers()}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/[0.12] bg-[#191B24] px-4 py-2 text-xs font-semibold text-white hover:border-white/25 disabled:opacity-50"
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/[0.12] bg-[#181920] px-4 py-2 text-xs font-semibold text-white transition hover:border-white/25 disabled:opacity-50"
         >
           {revoking ? <Loader2 size={13} className="animate-spin" /> : null}
           Revoke Other Sessions

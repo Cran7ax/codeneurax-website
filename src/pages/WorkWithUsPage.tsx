@@ -30,31 +30,40 @@ export const WorkWithUsPage: React.FC = () => {
   const [statusResult, setStatusResult] = useState<AmbassadorStatusResult | null>(null);
   const [checkedEmail, setCheckedEmail] = useState('');
 
-  const runCoreStatusLookup = useCallback(async (email: string, id?: string, token?: string) => {
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
-    setStatusLoading(true);
-    try {
-      const res = await fetchApplicationStatus({
-        track: 'core-team',
-        email: email.trim(),
-        id,
-        statusToken: token,
-      });
-      setCheckedEmail(email.trim());
-      setStatusResult(res);
-    } finally {
-      setStatusLoading(false);
-    }
-  }, []);
+  const runCoreStatusLookup = useCallback(
+    async (email: string, id?: string, token?: string, signal?: AbortSignal) => {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
+      setStatusLoading(true);
+      try {
+        const res = await fetchApplicationStatus({
+          track: 'core-team',
+          email: email.trim(),
+          id,
+          statusToken: token,
+          signal,
+        });
+        if (signal?.aborted || res.aborted) return;
+        setCheckedEmail(email.trim());
+        setStatusResult(res);
+      } finally {
+        if (!signal?.aborted) {
+          setStatusLoading(false);
+        }
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (applyTarget) return;
+    const controller = new AbortController();
     const receipt = readApplicationReceipt('core-team');
     if (receipt) {
-      void runCoreStatusLookup(receipt.email, receipt.id, receipt.statusToken);
+      void runCoreStatusLookup(receipt.email, receipt.id, receipt.statusToken, controller.signal);
     } else if (isSignedIn && user?.email) {
-      void runCoreStatusLookup(user.email);
+      void runCoreStatusLookup(user.email, undefined, undefined, controller.signal);
     }
+    return () => controller.abort();
   }, [applyTarget, isSignedIn, user, runCoreStatusLookup]);
 
   const departments: DeptFilter[] = ['All', 'Community', 'Engineering', 'Design', 'Content'];

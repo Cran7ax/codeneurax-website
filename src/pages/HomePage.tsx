@@ -178,7 +178,7 @@ const CircularPhotoMosaic: React.FC<{ items: PhotoBubble[] }> = React.memo(({ it
 export const HomePage: React.FC = () => {
   const { user, isSignedIn, pushToast, squads } = useApp();
   const { teamMembers } = useContent();
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const [roleModalTarget, setRoleModalTarget] = useState<{
     id: string;
